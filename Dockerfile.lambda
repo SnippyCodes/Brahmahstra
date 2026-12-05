@@ -1,0 +1,15 @@
+# AWS Lambda container image for Project Brahmastra (Mangum + SQS worker)
+FROM public.ecr.aws/lambda/python:3.12
+
+COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /usr/local/bin/uv
+
+WORKDIR ${LAMBDA_TASK_ROOT}
+COPY pyproject.toml uv.lock README.md Comp.md ./
+COPY src ./src
+
+# Export locked deps into Lambda task root environment
+RUN uv export --frozen --no-dev --no-hashes -o requirements.txt && \
+    pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir --no-deps .
+
+CMD ["brahmastra.lambda_handler.handler"]
