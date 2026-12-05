@@ -1,0 +1,163 @@
+"""Unit and route tests for SSRF security, SEO/GEO analyzer, and free creator tools."""
+
+from pathlib import Path
+
+import pytest
+
+from brahmastra.core.security import validate_public_http_url
+from brahmastra.services.seo_auditor import analyze_html_document
+from tests.conftest import open_test_client
+
+
+def test_ssrf_blocks_private_and_loopback_targets() -> None:
+    for bad in (
+        "http://127.0.0.1:8000",
+        "http://localhost/admin",
+        "http://169.254.169.254/latest/meta-data",
+        "http://10.0.0.5/internal",
+        "ftp://example.com/file",
+    ):
+        with pytest.raises(ValueError):
+            validate_public_http_url(bad, allow_local=False)
+
+    assert validate_public_http_url("example.com/blog", allow_local=False) == "https://example.com/blog"
+
+
+def test_html_analyzer_flags_seo_technical_and_geo_gaps() -> None:
+    html = """
+    <html>
+      <head>
+        <title>Short</title>
+        <script src="/blocking.js"></script>
+      </head>
+      <body>
+        <img src="/hero.png" />
+        <p>Minimal body text.</p>
+      </body>
+    </html>
+    """
+    robots = "User-agent: GPTBot\nDisallow: /\n"
+    result = analyze_html_document(
+        url="https://creator.example.com/",
+        html=html,
+        ttfb_ms=950.0,
+        robots_txt=robots,
+        sitemap_xml=None,
+        llms_txt=None,
+    )
+
+    codes = {i["code"] for i in result["issues"]}
+    assert result["seo_score"] < 70
+    assert result["geo_score"] < 50
+    assert result["technical_score"] < 70
+    assert {"missing_meta_description", "missing_h1", "missing_canonical", "missing_llms_txt", "ai_bots_blocked"} <= codes
+    assert "GPTBot" in result["summary"]["blocked_ai_bots"]
+
+
+async def test_free_creator_seo_tools_endpoints(tmp_path: Path) -> None:
+    async with open_test_client(tmp_path) as client:
+        # 1. llms.txt generator
+        llms_resp = await client.post(
+            "/api/v1/tools/llms-txt",
+            json={
+                "base_origin": "https://brahmastra.dev",
+                "site_title": "Brahmastra Studio",
+                "site_description": "Creator marketing intelligence",
+                "pages": [{"url": "https://brahmastra.dev/pricing", "title": "Pricing", "summary": "Plans starting at $19"}],
+            },
+        )
+        assert llms_resp.status_code == 200
+        assert "# Brahmastra Studio" in llms_resp.json()["llms_txt"]
+
+        # 2. robots.txt generator
+        robots_resp = await client.post(
+            "/api/v1/tools/robots-txt",
+            json={"base_origin": "https://brahmastra.dev", "allow_ai_bots": True},
+        )
+        assert robots_resp.status_code == 200
+        assert "Sitemap: https://brahmastra.dev/sitemap.xml" in robots_resp.json()["robots_txt"]
+        assert "User-agent: GPTBot" in robots_resp.json()["robots_txt"]
+
+        # 3. sitemap.xml generator deduplicates & drops external links
+        sitemap_resp = await client.post(
+            "/api/v1/tools/sitemap-xml",
+            json={
+                "base_origin": "https://brahmastra.dev",
+                "urls": [
+                    "https://brahmastra.dev/blog?utm_source=x",
+                    "https://brahmastra.dev/blog#top",
+                    "https://external.example.org/ignored",
+                ],
+            },
+        )
+        assert sitemap_resp.status_code == 200
+        xml = sitemap_resp.json()["sitemap_xml"]
+        assert xml.count("<loc>https://brahmastra.dev/blog</loc>") == 1
+        assert "external.example.org" not in xml
+
+        # 4. Meta description generator
+        meta_resp = await client.post(
+            "/api/v1/tools/meta-description",
+            json={"topic": "YouTube SEO Research", "keywords": ["video hooks", "retention"], "tone": "persuasive"},
+        )
+        assert meta_resp.status_code == 200
+        assert len(meta_resp.json()["variants"]) == 3
+
+        # 5. Schema JSON-LD generator (VideoObject validation)
+        schema_bad = await client.post(
+            "/api/v1/tools/schema-jsonld",
+            json={"schema_type": "VideoObject", "fields": {"name": "How to audit SEO"}},
+        )
+        assert schema_bad.status_code == 200
+        assert schema_bad.json()["valid"] is False
+        assert "uploadDate" in schema_bad.json()["missing_required_fields"]
+
+        schema_good = await client.post(
+            "/api/v1/tools/schema-jsonld",
+            json={
+                "schema_type": "VideoObject",
+                "fields": {
+                    "name": "How to audit SEO",
+                    "description": "Complete walkthrough",
+                    "thumbnailUrl": "https://brahmastra.dev/thumb.jpg",
+                    "uploadDate": "2026-12-04",
+                },
+                "wrap_script_tag": True,
+            },
+        )
+        assert schema_good.status_code == 200
+        assert schema_good.json()["valid"] is True
+        assert '<script type="application/ld+json">' in schema_good.json()["output"]
+
+        # 6. UTM Builder with GA4 normalization & CSV export
+        utm_resp = await client.post(
+            "/api/v1/tools/utm-builder",
+            json={
+                "items": [
+                    {
+                        "base_url": "https://brahmastra.dev/launch",
+                        "preset": "youtube_organic",
+                        "utm_campaign": "December Creator Launch",
+                    }
+                ]
+            },
+        )
+        assert utm_resp.status_code == 200
+        link = utm_resp.json()["links"][0]
+        assert "utm_source=youtube" in link["final_url"]
+        assert "utm_medium=video" in link["final_url"]
+        assert "utm_campaign=december-creator-launch" in link["final_url"]
+        assert "final_url,utm_source" in utm_resp.json()["csv_export"]
+
+        # 7. AI Humanizer cleanup
+        hum_resp = await client.post(
+            "/api/v1/tools/humanize",
+            json={
+                "text": "In today's fast-paced world, let us delve into how to unlock the power of seamless video growth.",
+                "tone": "casual",
+            },
+        )
+        assert hum_resp.status_code == 200
+        rewritten = hum_resp.json()["rewritten_text"].lower()
+        assert "delve into" not in rewritten
+        assert "unlock the power of" not in rewritten
