@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
 import boto3
@@ -147,6 +148,77 @@ class S3ArtifactStore:
         """Async wrapper around S3 put_object."""
         return await asyncio.to_thread(self.put_json_sync, key=key, payload=payload)
 
+    def put_bytes_sync(
+        self,
+        *,
+        object_path: str,
+        data: bytes,
+        content_type: str = "application/octet-stream",
+    ) -> dict[str, str]:
+        """Upload raw object bytes to S3 when AWS_S3_BUCKET is set, else local storage dir."""
+        settings = get_settings()
+        clean_path = object_path.lstrip("/")
+        bucket = settings.aws_s3_bucket.strip()
+
+        if bucket:
+            client = self._get_client()
+            client.put_object(
+                Bucket=bucket,
+                Key=clean_path,
+                Body=data,
+                ContentType=content_type,
+                ServerSideEncryption="AES256",
+            )
+            return {
+                "backend": "s3",
+                "uri": f"s3://{bucket}/{clean_path}",
+                "object_path": clean_path,
+            }
+
+        target = Path(settings.local_storage_dir) / clean_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        return {
+            "backend": "local",
+            "uri": f"file://{target.as_posix()}",
+            "object_path": clean_path,
+        }
+
+    async def put_bytes(
+        self,
+        *,
+        object_path: str,
+        data: bytes,
+        content_type: str = "application/octet-stream",
+    ) -> dict[str, str]:
+        """Async wrapper around S3/local object upload."""
+        return await asyncio.to_thread(
+            self.put_bytes_sync,
+            object_path=object_path,
+            data=data,
+            content_type=content_type,
+        )
+
+    def read_bytes_sync(self, *, object_path: str) -> bytes:
+        """Read stored object bytes from S3 or local storage fallback directory."""
+        settings = get_settings()
+        clean_path = object_path.lstrip("/")
+        bucket = settings.aws_s3_bucket.strip()
+
+        if bucket:
+            client = self._get_client()
+            resp = client.get_object(Bucket=bucket, Key=clean_path)
+            return resp["Body"].read()
+
+        target = Path(settings.local_storage_dir) / clean_path
+        if not target.exists():
+            raise FileNotFoundError(f"Stored object not found: {clean_path}")
+        return target.read_bytes()
+
+    async def read_bytes(self, *, object_path: str) -> bytes:
+        """Async wrapper around S3/local object read."""
+        return await asyncio.to_thread(self.read_bytes_sync, object_path=object_path)
+
     def create_presigned_download_url(self, *, key: str, expires_in: int = 3600) -> str | None:
         """Generate a short-lived presigned GET URL for an S3 artifact."""
         settings = get_settings()
@@ -178,22 +250,34 @@ class SQSJobDispatcher:
             self._client = boto3.client("sqs", region_name=settings.aws_region, config=cfg)
         return self._client
 
-    def enqueue_sync(self, *, job_type: str, workspace_id: str, payload: dict[str, Any]) -> str | None:
+    def enqueue_sync(
+        self,
+        *,
+        job_type: str,
+        workspace_id: str,
+        payload: dict[str, Any],
+        job_id: str | None = None,
+        organization_id: str | None = None,
+    ) -> str | None:
         """Send an asynchronous workflow job to SQS if AWS_SQS_QUEUE_URL is configured."""
         settings = get_settings()
         queue_url = settings.aws_sqs_queue_url.strip()
         if not queue_url:
             return None
+        message_body: dict[str, Any] = {
+            "job_type": job_type,
+            "workspace_id": workspace_id,
+            "payload": payload,
+        }
+        if job_id:
+            message_body["job_id"] = job_id
+        if organization_id:
+            message_body["organization_id"] = organization_id
+
         client = self._get_client()
         resp = client.send_message(
             QueueUrl=queue_url,
-            MessageBody=json.dumps(
-                {
-                    "job_type": job_type,
-                    "workspace_id": workspace_id,
-                    "payload": payload,
-                }
-            ),
+            MessageBody=json.dumps(message_body),
             MessageAttributes={
                 "job_type": {"DataType": "String", "StringValue": job_type},
                 "workspace_id": {"DataType": "String", "StringValue": workspace_id},
@@ -201,13 +285,23 @@ class SQSJobDispatcher:
         )
         return str(resp.get("MessageId", ""))
 
-    async def enqueue(self, *, job_type: str, workspace_id: str, payload: dict[str, Any]) -> str | None:
+    async def enqueue(
+        self,
+        *,
+        job_type: str,
+        workspace_id: str,
+        payload: dict[str, Any],
+        job_id: str | None = None,
+        organization_id: str | None = None,
+    ) -> str | None:
         """Async wrapper around SQS send_message."""
         return await asyncio.to_thread(
             self.enqueue_sync,
             job_type=job_type,
             workspace_id=workspace_id,
             payload=payload,
+            job_id=job_id,
+            organization_id=organization_id,
         )
 
 

@@ -1,4 +1,4 @@
-"""Knowledge Brain: GCS/local file storage, chunking, pgvector-ready embeddings & hybrid retrieval."""
+"""Knowledge Brain: S3/local file storage, chunking, pgvector embeddings & hybrid retrieval."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from bs4 import BeautifulSoup
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from brahmastra.core.aws import s3_artifact_store
 from brahmastra.core.epistemic import Citation
-from brahmastra.core.gcp import gcs_object_store
 from brahmastra.models.entities import FileObject, KnowledgeChunk, KnowledgeSource, Workspace
 from brahmastra.services.seo_auditor import fetch_url
 
@@ -92,10 +92,10 @@ async def store_workspace_file(
     content_type: str,
     data: bytes,
 ) -> FileObject:
-    """Persist file bytes in GCS/local storage and save FileObject metadata in SQL."""
+    """Persist file bytes in S3/local storage and save FileObject metadata in SQL."""
     safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", filename.strip())[:160] or "upload.bin"
     object_path = f"orgs/{organization_id or 'default'}/workspaces/{workspace_id}/files/{hashlib.sha256(data).hexdigest()[:12]}_{safe_name}"
-    stored = await gcs_object_store.put_bytes(
+    stored = await s3_artifact_store.put_bytes(
         object_path=object_path,
         data=data,
         content_type=content_type,
@@ -124,6 +124,7 @@ async def _persist_chunks_for_source(
 ) -> None:
     chunks = _chunk_text(source.content)
     for idx, chunk_text in enumerate(chunks):
+        vec = compute_text_embedding(f"{source.title}. {chunk_text}")
         db.add(
             KnowledgeChunk(
                 organization_id=organization_id,
@@ -137,7 +138,8 @@ async def _persist_chunks_for_source(
                     "source_type": source.source_type,
                     "fetched_at": source.fetched_at.isoformat() if source.fetched_at else None,
                 },
-                embedding_json=compute_text_embedding(f"{source.title}. {chunk_text}"),
+                embedding_json=vec,
+                embedding_vec=vec,
             )
         )
 
@@ -251,12 +253,20 @@ async def search_knowledge_sources(
             for s in recent
         ]
 
-    # Prefer indexed KnowledgeChunk rows (pgvector-ready), falling back to dynamic chunking
-    db_chunks = (
-        await db.execute(
-            select(KnowledgeChunk).where(KnowledgeChunk.workspace_id == workspace_id)
+    query_vec = compute_text_embedding(query)
+    bind = db.get_bind()
+    dialect_name = bind.dialect.name if bind is not None else "sqlite"
+
+    # On PostgreSQL, push top-K vector nearest-neighbor filtering to pgvector instead of scanning all rows.
+    chunk_stmt = select(KnowledgeChunk).where(KnowledgeChunk.workspace_id == workspace_id)
+    if dialect_name == "postgresql":
+        candidate_limit = max(limit * 8, 40)
+        chunk_stmt = (
+            chunk_stmt.where(KnowledgeChunk.embedding_vec.is_not(None))
+            .order_by(KnowledgeChunk.embedding_vec.cosine_distance(query_vec))
+            .limit(candidate_limit)
         )
-    ).scalars().all()
+    db_chunks = (await db.execute(chunk_stmt)).scalars().all()
 
     chunk_records: list[tuple[KnowledgeSource, str, Counter[str], int, list[float]]] = []
     df: Counter[str] = Counter()
@@ -285,7 +295,6 @@ async def search_knowledge_sources(
     if not chunk_records:
         return []
 
-    query_vec = compute_text_embedding(query)
     n_docs = len(chunk_records)
     avg_dl = sum(r[3] for r in chunk_records) / max(1, n_docs)
     k1 = 1.4

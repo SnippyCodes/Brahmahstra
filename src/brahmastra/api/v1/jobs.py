@@ -1,20 +1,13 @@
-"""Async background job enqueue, status polling, and Cloud Tasks worker dispatch endpoints."""
+"""Async background job enqueue and status polling endpoints (AWS SQS + local fallback)."""
 
-import hmac
-
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from brahmastra.api.deps import get_current_user, require_workspace_access
-from brahmastra.core.config import get_settings
 from brahmastra.core.database import async_session_factory, get_db
 from brahmastra.models.entities import BackgroundJob, User
-from brahmastra.schemas.api import (
-    BackgroundJobEnqueueRequest,
-    BackgroundJobOut,
-    WorkerExecuteJobRequest,
-)
+from brahmastra.schemas.api import BackgroundJobEnqueueRequest, BackgroundJobOut
 from brahmastra.services.jobs import enqueue_background_job, execute_background_job
 
 router = APIRouter(prefix="/jobs", tags=["Background Jobs & Worker"])
@@ -90,30 +83,3 @@ async def list_workspace_jobs(
         )
     ).scalars().all()
     return list(rows)
-
-
-@router.post("/worker/execute", response_model=BackgroundJobOut)
-async def worker_execute_job(
-    payload: WorkerExecuteJobRequest,
-    request: Request,
-    x_worker_secret: str | None = Header(default=None),
-) -> BackgroundJob:
-    """Internal Cloud Tasks / Worker execution endpoint protected by shared worker secret."""
-    settings = get_settings()
-    if not x_worker_secret or not hmac.compare_digest(
-        x_worker_secret, settings.worker_shared_secret
-    ):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid worker token")
-
-    session_factory = getattr(request.app.state, "session_factory", async_session_factory)
-    boardroom_graph = getattr(request.app.state, "boardroom_graph", None)
-    job = await execute_background_job(
-        job_id=payload.job_id,
-        workspace_id=payload.workspace_id,
-        organization_id=payload.organization_id,
-        session_factory=session_factory,
-        boardroom_graph=boardroom_graph,
-    )
-    if job is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
-    return job

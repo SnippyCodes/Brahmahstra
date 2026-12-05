@@ -568,10 +568,3 @@ class BackgroundJobOut(BaseModel):
     created_at: datetime
     started_at: datetime | None
     completed_at: datetime | None
-
-
-class WorkerExecuteJobRequest(BaseModel):
-    job_id: str
-    organization_id: str | None = None
-    workspace_id: str
-    job_type: str

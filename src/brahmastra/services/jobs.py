@@ -1,4 +1,4 @@
-"""Asynchronous background job service & tenant-verified worker executor (Cloud Tasks / Local)."""
+"""Asynchronous background job service & tenant-verified worker executor (AWS SQS / Local)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from brahmastra.core.database import async_session_factory
-from brahmastra.core.gcp import cloud_tasks_dispatcher
+from brahmastra.core.aws import sqs_dispatcher
+from brahmastra.core.database import async_session_factory, set_rls_org_context
 from brahmastra.models.entities import (
     ActionQueueItem,
     BackgroundJob,
@@ -41,7 +41,7 @@ async def enqueue_background_job(
     payload: dict[str, Any],
     idempotency_key: str | None = None,
 ) -> tuple[BackgroundJob, bool]:
-    """Create a BackgroundJob (idempotent) and dispatch to Cloud Tasks when configured."""
+    """Create a BackgroundJob (idempotent) and dispatch to AWS SQS when configured."""
     if idempotency_key:
         existing = (
             await db.execute(
@@ -69,14 +69,15 @@ async def enqueue_background_job(
     db.add(job)
     await db.flush()
 
-    task_name = await cloud_tasks_dispatcher.enqueue_http_task(
+    sqs_message_id = await sqs_dispatcher.enqueue(
         job_id=job.id,
-        organization_id=workspace.organization_id or "",
+        organization_id=workspace.organization_id,
         workspace_id=workspace.id,
         job_type=job_type,
+        payload=payload,
     )
-    if task_name:
-        job.result_json = {"cloud_task_name": task_name}
+    if sqs_message_id:
+        job.result_json = {"sqs_message_id": sqs_message_id}
 
     await record_audit_event(
         db,
@@ -85,10 +86,10 @@ async def enqueue_background_job(
         event_type="background_job_enqueued",
         resource_type="background_job",
         resource_id=job.id,
-        details={"job_type": job_type, "cloud_tasks": bool(task_name)},
+        details={"job_type": job_type, "sqs": bool(sqs_message_id)},
     )
     await db.flush()
-    return job, bool(not task_name)
+    return job, bool(not sqs_message_id)
 
 
 async def _verify_worker_tenant_scope(
@@ -109,6 +110,7 @@ async def _verify_worker_tenant_scope(
     ).scalar_one_or_none()
     if ws is None:
         raise PermissionError("Target workspace no longer exists")
+    await set_rls_org_context(db, expected_organization_id or ws.organization_id)
 
     if job.created_by:
         ws_mem = (
