@@ -48,7 +48,15 @@ uv run pytest -v
 uv run ruff check src tests infra
 ```
 
-## Small-Scale AWS Deployment
+## GCP Deployment (Primary Target Architecture)
+
+Matches the modular monolith + separate worker architecture (`Cloud Run API` + `Cloud Run Worker` + `Cloud SQL PostgreSQL/pgvector` + `Google Cloud Storage` + `Cloud Tasks`):
+
+- **API & Separate Worker Entrypoints:** `brahmastra.main:app` ([Dockerfile](./Dockerfile)) and `brahmastra.worker:worker_app` ([Dockerfile.worker](./Dockerfile.worker)), automated in [infra/gcp/cloudbuild.yaml](./infra/gcp/cloudbuild.yaml).
+- **Multi-Tenancy & RLS:** `Organization -> OrganizationMembership -> Workspace (Brand) -> Campaign` enforced in [deps.py](./src/brahmastra/api/deps.py) and PostgreSQL Row-Level Security SQL in [infra/gcp/rls_policies.sql](./infra/gcp/rls_policies.sql).
+- **Storage & Async Jobs:** Configure `GCS_BUCKET`, `GCP_PROJECT_ID`, `GCP_LOCATION`, `CLOUD_TASKS_QUEUE`, `WORKER_SERVICE_URL`, and `WORKER_SHARED_SECRET` in `.env` (or Google Secret Manager).
+
+## Small-Scale AWS Deployment (Alternative)
 
 The backend is structured to run locally with zero cloud dependencies (`sqlite+aiosqlite`) and scale onto AWS cleanly:
 

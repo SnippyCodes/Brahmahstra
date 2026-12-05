@@ -1,7 +1,7 @@
 # Project Brahmastra — Six Core Prototype Features & Okara Alignment Checklist
 
 > **Last Updated:** December 5, 2026  
-> **Verification Command:** `uv run pytest -v` (`11 passed`) & `uv run ruff check src tests infra` (`All checks passed!`)  
+> **Verification Command:** `uv run pytest -v` (`12 passed`) & `uv run ruff check src tests infra` (`All checks passed!`)  
 > **Benchmark Reference:** [Comp.md](./Comp.md) (Okara AI Audit) & [BACKEND_CHECKLIST.md](./BACKEND_CHECKLIST.md)
 
 ---
@@ -37,7 +37,7 @@
 - [x] Tested in `tests/test_six_core_features.py` (with mocked live competitor HTML).
 
 ### Feature 3: AI CMO Boardroom
-- [x] Compiled LangGraph workflow (`src/brahmastra/services/boardroom.py`, `POST /api/v1/workflows/boardroom/run`).
+- [x] Compiled LangGraph workflow (`src/brahmastra/services/boardroom.py`, `POST /api/v1/workflows/boardroom/run`) including dedicated `Reviewer Agent` validation node (`reviewer_validation`).
 - [x] Synthesizes all **6 specialized roles**: `AI CMO`, `Market Research Analyst`, `Audience Analyst`, `Creative Strategist`, `Performance Analyst`, and `Critical Reviewer` (dissent).
 - [x] Grounds deliberation in workspace Brand Docs, SEO/GEO audit, Knowledge Brain citations, `MarketResearchReport` findings, and `PerformanceOutcome` lessons.
 - [x] Tested in `tests/test_end_to_end_api.py` & `tests/test_six_core_features.py`.

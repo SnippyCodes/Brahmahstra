@@ -1,0 +1,55 @@
+# Google Cloud Build pipeline: builds and deploys Cloud Run API + separate Cloud Run Worker
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/brahmastra-api:$SHORT_SHA
+      - -f
+      - Dockerfile
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/brahmastra-worker:$SHORT_SHA
+      - -f
+      - Dockerfile.worker
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/brahmastra-api:$SHORT_SHA"]
+
+  - name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/brahmastra-worker:$SHORT_SHA"]
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - brahmastra-worker
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/brahmastra-worker:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --no-allow-unauthenticated
+      - --concurrency=10
+      - --timeout=300
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - brahmastra-api
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/brahmastra-api:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --concurrency=80
+      - --timeout=60
+
+substitutions:
+  _REGION: asia-south1
+  _REPO: brahmastra
