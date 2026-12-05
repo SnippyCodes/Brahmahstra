@@ -15,8 +15,23 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import TypeDecorator
 
 from brahmastra.core.database import Base
+
+
+class EmbeddingVector(TypeDecorator):
+    """Stores 64-dim embeddings as pgvector Vector(64) on PostgreSQL and JSON on SQLite."""
+
+    impl = JSON
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):  # type: ignore[override]
+        if dialect.name == "postgresql":
+            from pgvector.sqlalchemy import Vector
+
+            return dialect.type_descriptor(Vector(64))
+        return dialect.type_descriptor(JSON())
 
 
 def _uuid() -> str:
@@ -459,6 +474,7 @@ class KnowledgeChunk(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     embedding_json: Mapped[list[float]] = mapped_column(JSON, default=list)
+    embedding_vec: Mapped[list[float] | None] = mapped_column(EmbeddingVector(), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 

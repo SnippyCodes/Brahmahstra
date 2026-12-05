@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator
 
 from fastapi import Request
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -72,6 +72,18 @@ async def init_db(target_engine: AsyncEngine | None = None) -> None:
     eng = target_engine or engine
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+
+async def set_rls_org_context(db: AsyncSession, organization_id: str | None) -> None:
+    """Set PostgreSQL transaction-local RLS tenant variable when running on PostgreSQL."""
+    if not organization_id:
+        return
+    bind = db.get_bind()
+    if bind is not None and bind.dialect.name == "postgresql":
+        await db.execute(
+            text("SELECT set_config('app.current_org_id', :org_id, true)"),
+            {"org_id": organization_id},
+        )
 
 
 async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
