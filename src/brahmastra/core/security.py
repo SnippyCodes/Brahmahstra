@@ -172,12 +172,36 @@ class RequestTelemetryMiddleware:
 
 
 class RateLimitAndPayloadMiddleware:
-    """Pure ASGI middleware enforcing request body size limits and per-client rate limits."""
+    """Pure ASGI middleware enforcing request body size limits and per-tenant/IP rate limits."""
+
+    _MAX_LOCAL_BUCKETS = 10_000
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
         self._buckets: dict[str, deque[float]] = defaultdict(deque)
         self._redis_client = None
+
+    @staticmethod
+    def _resolve_rate_limit_key(scope: Scope, headers: dict[bytes, bytes]) -> str:
+        """Key rate limits by authenticated user ID when present, else forwarded/client IP."""
+        auth_raw = headers.get(b"authorization", b"").decode("latin-1").strip()
+        if auth_raw.lower().startswith("bearer "):
+            try:
+                payload = decode_access_token(auth_raw[7:].strip())
+                sub = payload.get("sub")
+                if sub:
+                    return f"user:{sub}"
+            except HTTPException:
+                pass
+
+        xff = headers.get(b"x-forwarded-for", b"").decode("latin-1").strip()
+        if xff:
+            first_ip = xff.split(",")[0].strip()
+            if first_ip:
+                return f"ip:{first_ip}"
+
+        client_host = (scope.get("client") or ("unknown", 0))[0]
+        return f"ip:{client_host}"
 
     async def _check_rate_limit(self, client_key: str, limit: int) -> tuple[bool, int]:
         settings = get_settings()
@@ -198,7 +222,17 @@ class RateLimitAndPayloadMiddleware:
 
         now = time.monotonic()
         cutoff = now - 60.0
-        bucket = self._buckets[client_key]
+        bucket = self._buckets.get(client_key)
+        if bucket is None:
+            if len(self._buckets) >= self._MAX_LOCAL_BUCKETS:
+                stale_keys = [k for k, dq in self._buckets.items() if not dq or dq[-1] < cutoff]
+                for k in stale_keys:
+                    del self._buckets[k]
+                if len(self._buckets) >= self._MAX_LOCAL_BUCKETS:
+                    self._buckets.pop(next(iter(self._buckets)))
+            bucket = deque()
+            self._buckets[client_key] = bucket
+
         while bucket and bucket[0] < cutoff:
             bucket.popleft()
         if len(bucket) >= limit:
@@ -233,9 +267,9 @@ class RateLimitAndPayloadMiddleware:
             except ValueError:
                 pass
 
-        client_host = (scope.get("client") or ("unknown", 0))[0]
+        rate_key = self._resolve_rate_limit_key(scope, headers)
         allowed, remaining = await self._check_rate_limit(
-            client_host, settings.rate_limit_requests_per_minute
+            rate_key, settings.rate_limit_requests_per_minute
         )
         if not allowed:
             payload = json.dumps({"detail": "Rate limit exceeded; retry shortly"}).encode("utf-8")

@@ -1,7 +1,8 @@
-"""Application configuration via pydantic-settings (local + GCP Cloud Run + AWS)."""
+"""Application configuration via pydantic-settings (local + AWS Lambda/ECS/Bedrock)."""
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +19,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = True
 
-    # Database: SQLite WAL locally, Cloud SQL PostgreSQL (+ pgvector) or Aurora in cloud
+    # Database: SQLite WAL locally, Amazon Aurora PostgreSQL (+ pgvector) or RDS in AWS
     database_url: str = "sqlite+aiosqlite:///./brahmastra.db"
 
     # Authentication & API Gateway Guardrails
@@ -26,31 +27,22 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 1440
     rate_limit_requests_per_minute: int = 180
     max_request_body_bytes: int = 10 * 1024 * 1024  # 10 MB
-
-    # Google Cloud Platform (Primary Deployment Direction)
-    gcp_project_id: str = ""
-    gcp_location: str = "asia-south1"
-    gcs_bucket: str = ""
-    cloud_tasks_queue: str = ""
-    worker_service_url: str = ""
-    worker_shared_secret: str = "dev-worker-shared-secret"
     local_storage_dir: str = "./local_storage"
 
-    # Optional Redis Cache & Rate-Limit Store
+    # Optional Redis Cache & Rate-Limit Store (ElastiCache / Redis)
     redis_url: str = ""
 
-    # AWS Cloud Configuration (Alternative Serverless / Bedrock / S3 / SQS)
+    # AWS Cloud Configuration (Lambda / ECS + Bedrock + S3 + SQS)
     aws_region: str = "ap-south-1"
     aws_s3_bucket: str = ""
     aws_sqs_queue_url: str = ""
     use_aws_bedrock: bool = False
-    use_bedrock: bool = False
     bedrock_fast_model_id: str = "apac.anthropic.claude-3-5-haiku-20241022-v1:0"
     bedrock_primary_model_id: str = "apac.anthropic.claude-sonnet-4-20250514-v1:0"
     bedrock_reasoning_model_id: str = "apac.anthropic.claude-sonnet-4-20250514-v1:0"
     bedrock_max_tokens: int = 2048
 
-    # Model-agnostic gateway (Gemini / Vertex AI / OpenAI / Anthropic via LiteLLM)
+    # Model-agnostic gateway (LiteLLM fallback / direct API keys)
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     gemini_api_key: str = ""
@@ -73,10 +65,26 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     mcp_allowed_hosts: list[str] = ["127.0.0.1:*", "localhost:*"]
 
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> "Settings":
+        """Fail fast if non-development environments boot with public default secrets."""
+        env = self.environment.strip().lower()
+        if (
+            env not in {"development", "dev", "test", "local"}
+            and (
+                self.auth_secret == "dev-change-this-secret-in-production-32chars"
+                or len(self.auth_secret.strip()) < 32
+            )
+        ):
+            raise ValueError(
+                "AUTH_SECRET must be set to a strong >=32-char secret outside development"
+            )
+        return self
+
     @property
     def bedrock_enabled(self) -> bool:
         """Return True if Amazon Bedrock inference is enabled via config."""
-        return bool(self.use_aws_bedrock or self.use_bedrock)
+        return bool(self.use_aws_bedrock)
 
     @property
     def has_live_llm(self) -> bool:

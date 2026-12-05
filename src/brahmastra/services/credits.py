@@ -3,6 +3,7 @@
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from brahmastra.models.entities import AuditLog, CreditTransaction, Workspace
@@ -38,24 +39,42 @@ async def charge_workspace_credits(
     latency_ms: float = 0.0,
     metadata: dict[str, Any] | None = None,
 ) -> CreditTransaction:
-    """Deduct credits from a workspace if sufficient balance exists and log telemetry."""
+    """Atomically deduct credits from a workspace if sufficient balance exists and log telemetry."""
     amount = CREDIT_COSTS.get(action_type, 1) if credits is None else credits
-    if amount > 0 and workspace.credit_balance < amount:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=(
-                f"Insufficient workspace credits ({workspace.credit_balance} remaining, "
-                f"{amount} required for '{action_type}'). Top up credits or upgrade plan."
-            ),
+    if amount > 0:
+        stmt = (
+            update(Workspace)
+            .where(Workspace.id == workspace.id, Workspace.credit_balance >= amount)
+            .values(credit_balance=Workspace.credit_balance - amount)
+            .returning(Workspace.credit_balance)
         )
+        new_balance = (await db.execute(stmt)).scalar_one_or_none()
+        if new_balance is None:
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=(
+                    f"Insufficient workspace credits ({workspace.credit_balance} remaining, "
+                    f"{amount} required for '{action_type}'). Top up credits or upgrade plan."
+                ),
+            )
+    elif amount < 0:
+        stmt = (
+            update(Workspace)
+            .where(Workspace.id == workspace.id)
+            .values(credit_balance=Workspace.credit_balance - amount)
+            .returning(Workspace.credit_balance)
+        )
+        new_balance = (await db.execute(stmt)).scalar_one()
+    else:
+        new_balance = workspace.credit_balance
 
-    workspace.credit_balance -= amount
+    workspace.credit_balance = int(new_balance)
     tx = CreditTransaction(
         workspace_id=workspace.id,
         user_id=user_id,
         action_type=action_type,
         credits_delta=-amount,
-        balance_after=workspace.credit_balance,
+        balance_after=int(new_balance),
         cost_usd=round(cost_usd, 6),
         model_used=model_used,
         latency_ms=round(latency_ms, 2),
