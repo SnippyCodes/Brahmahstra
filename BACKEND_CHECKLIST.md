@@ -8,12 +8,12 @@
 
 ## Phase 0: Core Infrastructure, Multi-Tenancy, Model Gateway & Governance
 
-- [x] **[Foundation]** Multi-tenant SQLAlchemy 2.0 async schema (`src/brahmastra/models/entities.py`) with `Organization` -> `OrganizationMembership` -> `Workspace` (Brand) -> `Campaign` hierarchy, RBAC memberships (`owner`, `editor`, `reviewer`, `viewer`), SQLite WAL local mode, PostgreSQL `asyncpg` + `pgvector` support (`DATABASE_URL`), and PostgreSQL RLS policies (`infra/gcp/rls_policies.sql`).
+- [x] **[Foundation]** Multi-tenant SQLAlchemy 2.0 async schema (`src/brahmastra/models/entities.py`) with `Organization` -> `OrganizationMembership` -> `Workspace` (Brand) -> `Campaign` hierarchy, RBAC memberships (`owner`, `editor`, `reviewer`, `viewer`), SQLite WAL local mode, PostgreSQL `asyncpg` + `pgvector` support (`DATABASE_URL`), and PostgreSQL RLS policies (`infra/sql/rls_policies.sql`).
 - [x] **[Foundation]** Bearer JWT auth + scrypt password hashing + SSRF URL validation + pure-ASGI rate limiter & payload size guard (`src/brahmastra/core/security.py`, optional Redis backing via `REDIS_URL`) + pure-ASGI telemetry middleware (`X-Request-ID`, `X-Process-Time-Ms`).
-- [x] **[Foundation]** Tiered Model Gateway (`src/brahmastra/core/llm.py`) supporting Gemini/Vertex/OpenAI/Anthropic via LiteLLM (`FAST`, `REASONING`, `CREATIVE` tiers), Amazon Bedrock Converse API (`src/brahmastra/core/aws.py`, `USE_AWS_BEDROCK`), budget cap enforcement (`max_workflow_budget_usd`), and deterministic local synthesis fallback.
+- [x] **[Foundation]** Tiered Model Gateway (`src/brahmastra/core/llm.py`) supporting Amazon Bedrock Converse API (`src/brahmastra/core/aws.py`, `USE_AWS_BEDROCK`) and LiteLLM, budget cap enforcement (`max_workflow_budget_usd`), and deterministic local synthesis fallback.
 - [x] **[Brahmastra Edge]** Epistemic governance primitives (`src/brahmastra/core/epistemic.py`) tagging outputs as `Verified`, `Estimated`, `Strategic recommendation`, or `Unknown / insufficient data` with citations & missing inputs.
-- [x] **[Foundation]** Cost-per-workflow, latency, credit ledger, and immutable `AuditLog` (`src/brahmastra/services/credits.py`, `/api/v1/telemetry/*`).
-- [x] **[Foundation]** Chunked `KnowledgeChunk` vector/BM25 hybrid retrieval + `FileObject` binary store via Google Cloud Storage (`src/brahmastra/core/gcp.py`, `/api/v1/knowledge/upload-file`) + async `BackgroundJob` queue & separate Cloud Run Worker (`src/brahmastra/worker.py`, `Dockerfile.worker`, `infra/gcp/cloudbuild.yaml`).
+- [x] **[Foundation]** Atomic SQL credit ledger, cost-per-workflow, latency, and immutable `AuditLog` (`src/brahmastra/services/credits.py`, `/api/v1/telemetry/*`).
+- [x] **[Foundation]** Chunked `KnowledgeChunk` `pgvector`/BM25 hybrid retrieval + `FileObject` binary store via AWS S3 / local fallback (`src/brahmastra/core/aws.py`, `/api/v1/knowledge/upload-file`) + async `BackgroundJob` queue via AWS SQS & Lambda handler (`src/brahmastra/lambda_handler.py`, `Dockerfile.lambda`, `infra/stacks/brahmastra_stack.py`).
 - [ ] **[Foundation]** 30-day hard deletion & GDPR export background jobs + Google OAuth / Magic Link login + Cloud Logging / OpenTelemetry / Sentry exporter integration.
 - [ ] **[Foundation]** Google OAuth & Magic Link login + OpenTelemetry / Sentry exporter integration.
 

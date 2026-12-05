@@ -1,15 +1,54 @@
+# Python & Virtual Environments
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 .venv/
 venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.log
+/requirements.txt
+
+# Environment & Secrets (NEVER commit credentials or keys)
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*credentials*.json
+*service-account*.json
+.aws/
+
+# Local SQLite Databases & Local Storage Fallbacks
 *.db
 *.db-shm
 *.db-wal
+*.sqlite
+*.sqlite3
 local_storage/
-.pytest_cache/
-.ruff_cache/
-dist/
-build/
-*.egg-info/
+
+# AWS CDK, Terraform & Container Build Artifacts
+cdk.out/
+infra/cdk.out/
+.cdk.staging/
+infra/.venv/
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# IDE, OS & Agent Scratch
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.gstack/
+*.tmp

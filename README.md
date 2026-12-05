@@ -48,19 +48,11 @@ uv run pytest -v
 uv run ruff check src tests infra
 ```
 
-## GCP Deployment (Primary Target Architecture)
+## AWS Deployment (Primary Target Architecture)
 
-Matches the modular monolith + separate worker architecture (`Cloud Run API` + `Cloud Run Worker` + `Cloud SQL PostgreSQL/pgvector` + `Google Cloud Storage` + `Cloud Tasks`):
+The backend runs locally with zero cloud dependencies (`sqlite+aiosqlite` + `./local_storage`) and deploys natively to **AWS** (`API Gateway + AWS Lambda + SQS + S3 + Amazon Bedrock + PostgreSQL/pgvector`):
 
-- **API & Separate Worker Entrypoints:** `brahmastra.main:app` ([Dockerfile](./Dockerfile)) and `brahmastra.worker:worker_app` ([Dockerfile.worker](./Dockerfile.worker)), automated in [infra/gcp/cloudbuild.yaml](./infra/gcp/cloudbuild.yaml).
-- **Multi-Tenancy & RLS:** `Organization -> OrganizationMembership -> Workspace (Brand) -> Campaign` enforced in [deps.py](./src/brahmastra/api/deps.py) and PostgreSQL Row-Level Security SQL in [infra/gcp/rls_policies.sql](./infra/gcp/rls_policies.sql).
-- **Storage & Async Jobs:** Configure `GCS_BUCKET`, `GCP_PROJECT_ID`, `GCP_LOCATION`, `CLOUD_TASKS_QUEUE`, `WORKER_SERVICE_URL`, and `WORKER_SHARED_SECRET` in `.env` (or Google Secret Manager).
-
-## Small-Scale AWS Deployment (Alternative)
-
-The backend is structured to run locally with zero cloud dependencies (`sqlite+aiosqlite`) and scale onto AWS cleanly:
-
-- **Compute:** `src/brahmastra/lambda_handler.py` wraps FastAPI with `Mangum` and handles SQS worker batches (`Dockerfile.lambda` for AWS Lambda + HTTP API Gateway, or `Dockerfile` for AWS App Runner / ECS Fargate).
+- **Compute & SQS Worker:** [src/brahmastra/lambda_handler.py](./src/brahmastra/lambda_handler.py) wraps FastAPI (`brahmastra.main:app`) with `Mangum` for HTTP API Gateway and executes queued `BackgroundJob` payloads triggered by SQS ([Dockerfile.lambda](./Dockerfile.lambda) for Lambda, or [Dockerfile](./Dockerfile) for ECS Fargate / App Runner).
 - **LLM Inference:** Set `USE_AWS_BEDROCK=true` and `AWS_REGION=ap-south-1` to invoke **Amazon Bedrock Converse API** (`src/brahmastra/core/aws.py`) via IAM role permissions with explicit `maxTokens` and adaptive retries.
-- **Database & Storage:** Point `DATABASE_URL` to **Amazon Aurora DSQL** or **Amazon Aurora PostgreSQL (serverless)** (`postgresql+asyncpg://...`), and set `AWS_S3_BUCKET` / `AWS_SQS_QUEUE_URL` for encrypted artifact archiving and async job dispatch.
-- **Infrastructure as Code:** See `infra/app.py` and `infra/stacks/brahmastra_stack.py` (`aws-cdk-lib` Python stack provisioning private S3, SQS + DLQ, Secrets Manager, scoped Bedrock IAM, and API Gateway + Lambda).
+- **Multi-Tenancy, Storage & Async Jobs:** `Organization -> OrganizationMembership -> Workspace (Brand) -> Campaign` enforced in [deps.py](./src/brahmastra/api/deps.py) with PostgreSQL RLS + `pgvector` SQL in [infra/sql/rls_policies.sql](./infra/sql/rls_policies.sql), `AWS_S3_BUCKET` for encrypted artifact/file storage, `AWS_SQS_QUEUE_URL` for async jobs, and `AUTH_SECRET` from AWS Secrets Manager.
+- **Infrastructure as Code:** See [infra/app.py](./infra/app.py) and [infra/stacks/brahmastra_stack.py](./infra/stacks/brahmastra_stack.py) (`aws-cdk-lib` Python stack provisioning private S3, SQS + DLQ, Secrets Manager, scoped Bedrock IAM, and HTTP API Gateway + Lambda).

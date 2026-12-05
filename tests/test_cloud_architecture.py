@@ -1,11 +1,19 @@
-"""Tests for GCP architecture layers: Org multi-tenancy, GCS/local files, chunks, Reviewer Agent, Worker & Rate Limiter."""
+"""Tests for AWS cloud architecture: Org RBAC, S3/local files, chunks, Reviewer Agent, SQS jobs & hardening."""
 
+import asyncio
 from pathlib import Path
 
-from httpx import ASGITransport, AsyncClient
+import pytest
+from fastapi import HTTPException
+from httpx import AsyncClient
+from sqlalchemy import select
 
-from brahmastra.core.config import get_settings
-from brahmastra.worker import create_worker_app
+from brahmastra.core.config import Settings, get_settings
+from brahmastra.core.database import create_engine_and_sessionmaker, init_db
+from brahmastra.core.security import RateLimitAndPayloadMiddleware, create_access_token
+from brahmastra.models.entities import KnowledgeChunk, User, Workspace
+from brahmastra.services.credits import charge_workspace_credits
+from brahmastra.services.knowledge_brain import ingest_text_source
 from tests.conftest import open_test_client
 
 
@@ -18,11 +26,11 @@ async def _register(client: AsyncClient, email: str, name: str) -> dict[str, str
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
 
-async def test_org_tenancy_gcs_upload_reviewer_and_async_worker(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("LOCAL_STORAGE_DIR", (tmp_path / "gcs_local").as_posix())
+async def test_org_tenancy_s3_upload_reviewer_and_async_jobs(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("LOCAL_STORAGE_DIR", (tmp_path / "s3_local").as_posix())
     get_settings.cache_clear()
 
-    async with open_test_client(tmp_path, name="test_gcp.db") as client:
+    async with open_test_client(tmp_path, name="test_aws_arch.db") as client:
         headers_owner = await _register(client, "agency@brahmastra.ai", "Agency Owner")
         headers_admin = await _register(client, "lead@brahmastra.ai", "Agency Admin")
         headers_outsider = await _register(client, "outsider@other.ai", "Outsider")
@@ -73,7 +81,7 @@ async def test_org_tenancy_gcs_upload_reviewer_and_async_worker(tmp_path: Path, 
         assert admin_brands.status_code == 200
         assert len(admin_brands.json()) == 1
 
-        # 2. Upload file to GCS/local storage -> FileObject + chunked KnowledgeChunk vector search
+        # 2. Upload file via S3/local store -> FileObject + chunked KnowledgeChunk retrieval
         upload_resp = await client.post(
             "/api/v1/knowledge/upload-file",
             headers=headers_owner,
@@ -131,7 +139,6 @@ async def test_org_tenancy_gcs_upload_reviewer_and_async_worker(tmp_path: Path, 
         assert job_resp.status_code == 202
         job_id = job_resp.json()["id"]
 
-        # Duplicate idempotency key returns existing job
         dup_resp = await client.post(
             "/api/v1/jobs/enqueue",
             headers=headers_owner,
@@ -144,7 +151,6 @@ async def test_org_tenancy_gcs_upload_reviewer_and_async_worker(tmp_path: Path, 
         )
         assert dup_resp.json()["id"] == job_id
 
-        # Outsider cannot poll job
         assert (await client.get(f"/api/v1/jobs/{job_id}", headers=headers_outsider)).status_code == 403
 
         polled = await client.get(f"/api/v1/jobs/{job_id}", headers=headers_owner)
@@ -161,34 +167,67 @@ async def test_org_tenancy_gcs_upload_reviewer_and_async_worker(tmp_path: Path, 
         )
         assert oversized.status_code == 413
 
-    # 6. Standalone Cloud Run Worker app executes Cloud Tasks HTTP push cleanly
-    db_file = tmp_path / "test_gcp.db"
-    worker_app = create_worker_app(database_url=f"sqlite+aiosqlite:///{db_file.as_posix()}")
-    async with worker_app.router.lifespan_context(worker_app), AsyncClient(
-        transport=ASGITransport(app=worker_app), base_url="http://127.0.0.1:8081"
-    ) as w_client:
-        w_health = await w_client.get("/health")
-        assert w_health.status_code == 200
-        assert w_health.json()["service"] == "brahmastra-worker"
-
-        # Reject missing/bad worker secret
-        unauth = await w_client.post(
-            "/api/v1/jobs/worker/execute",
-            json={"job_id": job_id, "workspace_id": ws_id, "job_type": "market_research"},
-        )
-        assert unauth.status_code == 401
-
-        auth_exec = await w_client.post(
-            "/api/v1/jobs/worker/execute",
-            headers={"X-Worker-Secret": get_settings().worker_shared_secret},
-            json={
-                "job_id": job_id,
-                "organization_id": org_id,
-                "workspace_id": ws_id,
-                "job_type": "market_research",
-            },
-        )
-        assert auth_exec.status_code == 200
-        assert auth_exec.json()["status"] == "completed"
-
     get_settings.cache_clear()
+
+
+async def test_security_and_scale_hardening(tmp_path: Path) -> None:
+    # 1. Production validator rejects default AUTH_SECRET
+    with pytest.raises(ValueError, match="AUTH_SECRET"):
+        Settings(environment="production")
+    prod_settings = Settings(environment="production", auth_secret="a" * 40)
+    assert prod_settings.environment == "production"
+
+    # 2. Rate limiter keys by authenticated user ID and X-Forwarded-For
+    token = create_access_token(user_id="user-123", email="u@test.com")
+    key_user = RateLimitAndPayloadMiddleware._resolve_rate_limit_key(
+        {"client": ("10.0.0.1", 1234)},
+        {b"authorization": f"Bearer {token}".encode("ascii"), b"x-forwarded-for": b"203.0.113.9"},
+    )
+    assert key_user == "user:user-123"
+    key_xff = RateLimitAndPayloadMiddleware._resolve_rate_limit_key(
+        {"client": ("10.0.0.1", 1234)},
+        {b"x-forwarded-for": b"203.0.113.9, 10.0.0.1"},
+    )
+    assert key_xff == "ip:203.0.113.9"
+
+    # 3. Atomic credit deduction prevents negative balance under concurrent requests & saves embedding_vec
+    db_url = f"sqlite+aiosqlite:///{(tmp_path / 'atomic_credits.db').as_posix()}"
+    engine, session_factory = create_engine_and_sessionmaker(database_url=db_url)
+    await init_db(engine)
+    async with session_factory() as db:
+        u = User(email="c@test.com", full_name="Credit Tester", hashed_password="h")
+        db.add(u)
+        await db.flush()
+        ws = Workspace(name="Atomic WS", slug="atomic-ws", owner_id=u.id, credit_balance=20)
+        db.add(ws)
+        await db.flush()
+        await ingest_text_source(
+            db, workspace_id=ws.id, title="Vec Doc", content="pgvector embedding verification chunk"
+        )
+        chunk = (
+            await db.execute(select(KnowledgeChunk).where(KnowledgeChunk.workspace_id == ws.id))
+        ).scalar_one()
+        assert chunk.embedding_vec and len(chunk.embedding_vec) == 64
+        ws_id, u_id = ws.id, u.id
+        await db.commit()
+
+    async def _try_charge() -> bool:
+        async with session_factory() as sess:
+            w = (await sess.execute(select(Workspace).where(Workspace.id == ws_id))).scalar_one()
+            try:
+                await charge_workspace_credits(
+                    sess, workspace=w, user_id=u_id, action_type="boardroom_campaign", credits=15
+                )
+                await sess.commit()
+                return True
+            except HTTPException:
+                await sess.rollback()
+                return False
+
+    results = await asyncio.gather(_try_charge(), _try_charge())
+    assert results.count(True) == 1
+    assert results.count(False) == 1
+    async with session_factory() as sess:
+        final_ws = (await sess.execute(select(Workspace).where(Workspace.id == ws_id))).scalar_one()
+        assert final_ws.credit_balance == 5
+    await engine.dispose()
