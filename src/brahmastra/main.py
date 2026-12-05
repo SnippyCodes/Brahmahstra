@@ -30,7 +30,7 @@ from brahmastra.core.config import get_settings
 from brahmastra.core.database import create_engine_and_sessionmaker, init_db
 from brahmastra.core.security import RateLimitAndPayloadMiddleware, RequestTelemetryMiddleware
 from brahmastra.services.boardroom import build_boardroom_graph
-from brahmastra.services.mcp_server import create_mcp_server
+from brahmastra.services.mcp_server import MCPAuthMiddleware, create_mcp_server
 from brahmastra.services.video_research import build_video_research_graph
 
 
@@ -113,7 +113,7 @@ def create_app(*, database_url: str | None = None) -> FastAPI:
             "mcp_endpoint": "/mcp",
         }
 
-    app.mount("/mcp", mcp_asgi)
+    app.mount("/mcp", MCPAuthMiddleware(mcp_asgi, session_factory=session_factory))
     return app
 
 

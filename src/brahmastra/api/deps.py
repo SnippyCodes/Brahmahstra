@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from brahmastra.core.database import get_db
+from brahmastra.core.database import get_db, set_rls_org_context
 from brahmastra.core.security import decode_access_token
 from brahmastra.models.entities import (
     Organization,
@@ -72,17 +72,18 @@ async def require_organization_access(
     ).scalar_one_or_none()
     if org is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
+    await set_rls_org_context(db, organization_id)
     return org, membership
 
 
-async def require_workspace_access(
+async def verify_workspace_access_for_user_id(
     workspace_id: str,
-    user: User,
+    user_id: str,
     db: AsyncSession,
     *,
     allowed_roles: tuple[str, ...] = ("owner", "editor", "reviewer", "viewer"),
 ) -> tuple[Workspace, WorkspaceMember]:
-    """Enforce strict multi-tenant brand workspace membership and role boundaries."""
+    """Enforce multi-tenant brand workspace membership and role boundaries by user_id."""
     workspace = (
         await db.execute(select(Workspace).where(Workspace.id == workspace_id))
     ).scalar_one_or_none()
@@ -93,7 +94,7 @@ async def require_workspace_access(
         await db.execute(
             select(WorkspaceMember).where(
                 WorkspaceMember.workspace_id == workspace_id,
-                WorkspaceMember.user_id == user.id,
+                WorkspaceMember.user_id == user_id,
             )
         )
     ).scalar_one_or_none()
@@ -103,6 +104,7 @@ async def require_workspace_access(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Role '{membership.role}' lacks permission for this operation",
             )
+        await set_rls_org_context(db, workspace.organization_id)
         return workspace, membership
 
     # Agency organization owners/admins retain delegated access across org brands
@@ -111,7 +113,7 @@ async def require_workspace_access(
             await db.execute(
                 select(OrganizationMembership).where(
                     OrganizationMembership.organization_id == workspace.organization_id,
-                    OrganizationMembership.user_id == user.id,
+                    OrganizationMembership.user_id == user_id,
                     OrganizationMembership.role.in_(("owner", "admin")),
                 )
             )
@@ -119,7 +121,7 @@ async def require_workspace_access(
         if org_membership is not None:
             synthetic = WorkspaceMember(
                 workspace_id=workspace.id,
-                user_id=user.id,
+                user_id=user_id,
                 role="owner" if org_membership.role == "owner" else "editor",
             )
             if synthetic.role not in allowed_roles:
@@ -127,11 +129,28 @@ async def require_workspace_access(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail=f"Role '{synthetic.role}' lacks permission for this operation",
                 )
+            await set_rls_org_context(db, workspace.organization_id)
             return workspace, synthetic
 
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="You do not have access to this workspace",
+    )
+
+
+async def require_workspace_access(
+    workspace_id: str,
+    user: User,
+    db: AsyncSession,
+    *,
+    allowed_roles: tuple[str, ...] = ("owner", "editor", "reviewer", "viewer"),
+) -> tuple[Workspace, WorkspaceMember]:
+    """Enforce strict multi-tenant brand workspace membership and role boundaries."""
+    return await verify_workspace_access_for_user_id(
+        workspace_id,
+        user.id,
+        db,
+        allowed_roles=allowed_roles,
     )
 
 

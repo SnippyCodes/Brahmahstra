@@ -341,22 +341,46 @@ async def test_full_cmo_creator_journey_and_tenant_isolation(tmp_path: Path) -> 
         )
         assert viewer_edit.status_code == 403
 
-        # 12. MCP Endpoint (Streamable HTTP JSON-RPC tools/list & tools/call)
-        mcp_list = await client.post(
+        # 12. MCP Endpoint (requires Bearer JWT + workspace RBAC)
+        mcp_unauth = await client.post(
             "/mcp/",
             headers={"Accept": "application/json, text/event-stream"},
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+        )
+        assert mcp_unauth.status_code == 401
+
+        mcp_list = await client.post(
+            "/mcp/",
+            headers={**headers_a, "Accept": "application/json, text/event-stream"},
             json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
         )
         assert mcp_list.status_code == 200
         assert "audit_url_seo_geo" in mcp_list.text
         assert "get_workspace_brand_context" in mcp_list.text
 
-        mcp_call = await client.post(
+        headers_outsider = await _register_and_headers(client, "outsider@unauthorized.io", "Outsider C")
+        mcp_outsider = await client.post(
             "/mcp/",
-            headers={"Accept": "application/json, text/event-stream"},
+            headers={**headers_outsider, "Accept": "application/json, text/event-stream"},
             json={
                 "jsonrpc": "2.0",
                 "id": 2,
+                "method": "tools/call",
+                "params": {
+                    "name": "get_workspace_brand_context",
+                    "arguments": {"workspace_id": ws_id},
+                },
+            },
+        )
+        assert mcp_outsider.status_code == 200
+        assert '"isError":true' in mcp_outsider.text.replace(" ", "")
+
+        mcp_call = await client.post(
+            "/mcp/",
+            headers={**headers_a, "Accept": "application/json, text/event-stream"},
+            json={
+                "jsonrpc": "2.0",
+                "id": 3,
                 "method": "tools/call",
                 "params": {
                     "name": "build_utm_link",
