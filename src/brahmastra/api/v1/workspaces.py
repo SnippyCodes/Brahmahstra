@@ -7,10 +7,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from brahmastra.api.deps import get_current_user, require_workspace_access
+from brahmastra.api.deps import (
+    get_current_user,
+    require_organization_access,
+    require_workspace_access,
+)
 from brahmastra.core.database import get_db
 from brahmastra.models.entities import (
     BrandDocument,
+    Organization,
+    OrganizationMembership,
     User,
     Workspace,
     WorkspaceMember,
@@ -47,8 +53,46 @@ async def create_workspace(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Workspace:
-    """Create an isolated brand or creator workspace with initial empty Brand Docs."""
+    """Create an isolated brand workspace scoped to a verified organization tenant."""
+    if payload.organization_id:
+        org, _ = await require_organization_access(
+            payload.organization_id,
+            current_user,
+            db,
+            allowed_roles=("owner", "admin", "member"),
+        )
+        org_id = org.id
+    else:
+        # Derive or create caller's default organization from authenticated identity
+        existing_mem = (
+            await db.execute(
+                select(OrganizationMembership).where(
+                    OrganizationMembership.user_id == current_user.id
+                )
+            )
+        ).scalars().first()
+        if existing_mem is not None:
+            org_id = existing_mem.organization_id
+        else:
+            default_org = Organization(
+                owner_id=current_user.id,
+                name=f"{current_user.full_name}'s Organization",
+                slug=_slugify(f"{current_user.full_name}-org"),
+                plan_tier=payload.plan_tier,
+            )
+            db.add(default_org)
+            await db.flush()
+            db.add(
+                OrganizationMembership(
+                    organization_id=default_org.id,
+                    user_id=current_user.id,
+                    role="owner",
+                )
+            )
+            org_id = default_org.id
+
     ws = Workspace(
+        organization_id=org_id,
         owner_id=current_user.id,
         name=payload.name.strip(),
         slug=_slugify(payload.name),

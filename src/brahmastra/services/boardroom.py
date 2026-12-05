@@ -38,6 +38,7 @@ class BoardroomState(TypedDict, total=False):
     creative_briefs: list[dict[str, Any]]
     proposed_queue_items: list[dict[str, Any]]
     epistemic_summary: dict[str, Any]
+    reviewer_validation: dict[str, Any]
     total_cost_usd: float
     total_latency_ms: float
     models_used: list[str]
@@ -454,6 +455,45 @@ async def _step_plan_and_brief(state: BoardroomState) -> dict[str, Any]:
     }
 
 
+async def _step_reviewer_agent(state: BoardroomState) -> dict[str, Any]:
+    """Dedicated Reviewer Agent gate validating brand consistency, completeness & unsupported claims."""
+    profile = state.get("context_profile", {})
+    delib = state.get("boardroom_deliberation", {})
+    channel_plan = state.get("channel_plan", {})
+    briefs = state.get("creative_briefs", [])
+    findings = state.get("research_findings", [])
+
+    warnings: list[str] = []
+    unsupported_claims: list[str] = []
+    verified_count = sum(
+        1 for f in findings if f.get("label") == EvidenceLabel.VERIFIED.value
+    )
+    if verified_count == 0:
+        warnings.append(
+            "No verified live citations attached; strategy relies on brief assumptions and requires human review."
+        )
+    if not channel_plan.get("digital_channels") or not channel_plan.get("traditional_physical_channels"):
+        warnings.append("Channel plan missing digital or traditional channel coverage.")
+    if not briefs:
+        warnings.append("No creative deliverables generated.")
+
+    core_msg = str(channel_plan.get("core_message") or "")
+    if any(phrase in core_msg.lower() for phrase in ("guaranteed viral", "100% guaranteed")):
+        unsupported_claims.append("Claimed guaranteed virality or outcomes unsupported by evidence.")
+
+    validation = {
+        "reviewer_role": "Reviewer Agent",
+        "passed": len(unsupported_claims) == 0 and bool(briefs) and bool(channel_plan),
+        "brand_alignment_checked": bool(state.get("brand_context_md") or profile.get("brand")),
+        "completeness_ok": bool(delib.get("perspectives")) and len(briefs) >= 1,
+        "verified_evidence_count": verified_count,
+        "warnings": warnings,
+        "unsupported_claims_flagged": unsupported_claims,
+        "objective_aligned": bool(profile.get("objective")),
+    }
+    return {"reviewer_validation": validation}
+
+
 def build_boardroom_graph():
     """Compile the 7-step Signature Workflow LangGraph once at app startup."""
     builder = StateGraph(BoardroomState)
@@ -461,11 +501,13 @@ def build_boardroom_graph():
     builder.add_node("research", _step_research)
     builder.add_node("deliberate", _step_deliberate)
     builder.add_node("plan_and_brief", _step_plan_and_brief)
+    builder.add_node("reviewer_agent", _step_reviewer_agent)
     builder.add_edge(START, "understand")
     builder.add_edge("understand", "research")
     builder.add_edge("research", "deliberate")
     builder.add_edge("deliberate", "plan_and_brief")
-    builder.add_edge("plan_and_brief", END)
+    builder.add_edge("plan_and_brief", "reviewer_agent")
+    builder.add_edge("reviewer_agent", END)
     return builder.compile()
 
 

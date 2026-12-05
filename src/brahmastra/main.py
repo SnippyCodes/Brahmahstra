@@ -14,7 +14,9 @@ from brahmastra.api.v1 import (
     auth,
     chat,
     creative,
+    jobs,
     knowledge,
+    organizations,
     outcomes,
     research,
     seo,
@@ -26,7 +28,7 @@ from brahmastra.api.v1 import (
 )
 from brahmastra.core.config import get_settings
 from brahmastra.core.database import create_engine_and_sessionmaker, init_db
-from brahmastra.core.security import RequestTelemetryMiddleware
+from brahmastra.core.security import RateLimitAndPayloadMiddleware, RequestTelemetryMiddleware
 from brahmastra.services.boardroom import build_boardroom_graph
 from brahmastra.services.mcp_server import create_mcp_server
 from brahmastra.services.video_research import build_video_research_graph
@@ -70,7 +72,8 @@ def create_app(*, database_url: str | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Pure ASGI telemetry middleware (avoids BaseHTTPMiddleware overhead)
+    # Pure ASGI middlewares (avoids BaseHTTPMiddleware overhead)
+    app.add_middleware(RateLimitAndPayloadMiddleware)
     app.add_middleware(RequestTelemetryMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -82,6 +85,7 @@ def create_app(*, database_url: str | None = None) -> FastAPI:
 
     prefix = "/api/v1"
     app.include_router(auth.router, prefix=prefix)
+    app.include_router(organizations.router, prefix=prefix)
     app.include_router(workspaces.router, prefix=prefix)
     app.include_router(seo.router, prefix=prefix)
     app.include_router(tools.router, prefix=prefix)
@@ -91,6 +95,7 @@ def create_app(*, database_url: str | None = None) -> FastAPI:
     app.include_router(videos.router, prefix=prefix)
     app.include_router(creative.router, prefix=prefix)
     app.include_router(workflows.router, prefix=prefix)
+    app.include_router(jobs.router, prefix=prefix)
     app.include_router(approvals.router, prefix=prefix)
     app.include_router(outcomes.router, prefix=prefix)
     app.include_router(telemetry.router, prefix=prefix)

@@ -112,6 +112,7 @@ async def run_signature_workflow(
             "context_profile": out.get("context_profile", {}),
             "research_findings": out.get("research_findings", []),
             "boardroom_deliberation": out.get("boardroom_deliberation", {}),
+            "reviewer_validation": out.get("reviewer_validation", {}),
         },
         channel_mix_json=out.get("channel_plan", {}),
         briefs_json=out.get("creative_briefs", []),

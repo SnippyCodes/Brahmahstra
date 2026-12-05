@@ -1,4 +1,4 @@
-"""Knowledge Brain: source-grounded ingestion, deduplication, and hybrid retrieval."""
+"""Knowledge Brain: GCS/local file storage, chunking, pgvector-ready embeddings & hybrid retrieval."""
 
 from __future__ import annotations
 
@@ -13,14 +13,44 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from brahmastra.core.epistemic import Citation
-from brahmastra.models.entities import KnowledgeSource
+from brahmastra.core.gcp import gcs_object_store
+from brahmastra.models.entities import FileObject, KnowledgeChunk, KnowledgeSource, Workspace
 from brahmastra.services.seo_auditor import fetch_url
 
 _TOKEN_RE = re.compile(r"[a-z0-9]{2,}")
+_EMBED_DIM = 64
 
 
 def _tokenize(text: str) -> list[str]:
     return _TOKEN_RE.findall(text.lower())
+
+
+def compute_text_embedding(text: str, dim: int = _EMBED_DIM) -> list[float]:
+    """Compute a deterministic L2-normalized dense vector over unigrams and bigrams."""
+    tokens = _tokenize(text)
+    if not tokens:
+        return [0.0] * dim
+
+    vec = [0.0] * dim
+    features = list(tokens) + [f"{tokens[i]}_{tokens[i + 1]}" for i in range(len(tokens) - 1)]
+    for feat in features:
+        digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
+        idx = int.from_bytes(digest[:4], "big") % dim
+        sign = 1.0 if (digest[4] & 1) == 0 else -1.0
+        vec[idx] += sign
+
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm <= 1e-9:
+        return [0.0] * dim
+    return [round(v / norm, 6) for v in vec]
+
+
+def cosine_similarity(a: list[float], b: list[float]) -> float:
+    """Compute cosine similarity between two dense embedding vectors."""
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b, strict=True))
+    return max(0.0, min(1.0, dot))
 
 
 def _chunk_text(text: str, chunk_size: int = 700, overlap: int = 120) -> list[str]:
@@ -52,6 +82,66 @@ def extract_clean_text_from_html(html: str) -> tuple[str, str]:
     return title, body
 
 
+async def store_workspace_file(
+    db: AsyncSession,
+    *,
+    workspace_id: str,
+    organization_id: str | None,
+    uploaded_by: str | None,
+    filename: str,
+    content_type: str,
+    data: bytes,
+) -> FileObject:
+    """Persist file bytes in GCS/local storage and save FileObject metadata in SQL."""
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "_", filename.strip())[:160] or "upload.bin"
+    object_path = f"orgs/{organization_id or 'default'}/workspaces/{workspace_id}/files/{hashlib.sha256(data).hexdigest()[:12]}_{safe_name}"
+    stored = await gcs_object_store.put_bytes(
+        object_path=object_path,
+        data=data,
+        content_type=content_type,
+    )
+    record = FileObject(
+        organization_id=organization_id,
+        workspace_id=workspace_id,
+        uploaded_by=uploaded_by,
+        filename=safe_name,
+        content_type=content_type,
+        size_bytes=len(data),
+        storage_backend=stored["backend"],
+        object_path=stored["object_path"],
+        object_uri=stored["uri"],
+    )
+    db.add(record)
+    await db.flush()
+    return record
+
+
+async def _persist_chunks_for_source(
+    db: AsyncSession,
+    *,
+    source: KnowledgeSource,
+    organization_id: str | None,
+) -> None:
+    chunks = _chunk_text(source.content)
+    for idx, chunk_text in enumerate(chunks):
+        db.add(
+            KnowledgeChunk(
+                organization_id=organization_id,
+                workspace_id=source.workspace_id,
+                source_id=source.id,
+                chunk_index=idx,
+                content=chunk_text,
+                metadata_json={
+                    "title": source.title,
+                    "url": source.url,
+                    "source_type": source.source_type,
+                    "fetched_at": source.fetched_at.isoformat() if source.fetched_at else None,
+                },
+                embedding_json=compute_text_embedding(f"{source.title}. {chunk_text}"),
+            )
+        )
+
+
 async def ingest_text_source(
     db: AsyncSession,
     *,
@@ -63,7 +153,7 @@ async def ingest_text_source(
     consent_scope: str = "workspace_only",
     metadata: dict[str, Any] | None = None,
 ) -> tuple[KnowledgeSource, bool]:
-    """Store a text/transcript/document source deduplicated per workspace by content SHA-256."""
+    """Store a source deduplicated per workspace, archive to GCS/local, and index chunks."""
     cleaned = content.strip()
     if not cleaned:
         raise ValueError("Knowledge source content cannot be empty")
@@ -77,6 +167,9 @@ async def ingest_text_source(
     if existing is not None:
         return existing, False
 
+    ws = (await db.execute(select(Workspace).where(Workspace.id == workspace_id))).scalar_one_or_none()
+    org_id = ws.organization_id if ws else None
+
     src = KnowledgeSource(
         workspace_id=workspace_id,
         source_type=source_type,
@@ -88,6 +181,8 @@ async def ingest_text_source(
         metadata_json=metadata or {},
     )
     db.add(src)
+    await db.flush()
+    await _persist_chunks_for_source(db, source=src, organization_id=org_id)
     await db.flush()
     return src, True
 
@@ -131,19 +226,18 @@ async def search_knowledge_sources(
     query: str,
     limit: int = 5,
 ) -> list[Citation]:
-    """Retrieve highest-relevance cited snippets scoped strictly to a workspace."""
+    """Retrieve highest-relevance cited snippets via hybrid BM25 + vector cosine similarity."""
     sources = (
         await db.execute(
             select(KnowledgeSource).where(KnowledgeSource.workspace_id == workspace_id)
         )
     ).scalars().all()
-
     if not sources:
         return []
 
+    source_by_id = {s.id: s for s in sources}
     query_tokens = _tokenize(query)
     if not query_tokens:
-        # Return most recent sources when query has no searchable tokens
         recent = sorted(sources, key=lambda s: s.fetched_at, reverse=True)[:limit]
         return [
             Citation(
@@ -157,21 +251,41 @@ async def search_knowledge_sources(
             for s in recent
         ]
 
-    # Build chunk corpus for BM25-like scoring
-    chunk_records: list[tuple[KnowledgeSource, str, Counter[str], int]] = []
+    # Prefer indexed KnowledgeChunk rows (pgvector-ready), falling back to dynamic chunking
+    db_chunks = (
+        await db.execute(
+            select(KnowledgeChunk).where(KnowledgeChunk.workspace_id == workspace_id)
+        )
+    ).scalars().all()
+
+    chunk_records: list[tuple[KnowledgeSource, str, Counter[str], int, list[float]]] = []
     df: Counter[str] = Counter()
-    for src in sources:
-        title_prefix = f"{src.title}. "
-        for chunk in _chunk_text(src.content):
-            tokens = _tokenize(title_prefix + chunk)
+
+    if db_chunks:
+        for ch in db_chunks:
+            src = source_by_id.get(ch.source_id)
+            if src is None:
+                continue
+            tokens = _tokenize(f"{src.title}. {ch.content}")
             tf = Counter(tokens)
             for term in set(tf):
                 df[term] += 1
-            chunk_records.append((src, chunk, tf, len(tokens)))
+            vec = ch.embedding_json or compute_text_embedding(f"{src.title}. {ch.content}")
+            chunk_records.append((src, ch.content, tf, len(tokens), vec))
+    else:
+        for src in sources:
+            for chunk in _chunk_text(src.content):
+                tokens = _tokenize(f"{src.title}. {chunk}")
+                tf = Counter(tokens)
+                for term in set(tf):
+                    df[term] += 1
+                vec = compute_text_embedding(f"{src.title}. {chunk}")
+                chunk_records.append((src, chunk, tf, len(tokens), vec))
 
     if not chunk_records:
         return []
 
+    query_vec = compute_text_embedding(query)
     n_docs = len(chunk_records)
     avg_dl = sum(r[3] for r in chunk_records) / max(1, n_docs)
     k1 = 1.4
@@ -179,22 +293,21 @@ async def search_knowledge_sources(
 
     scored: list[tuple[float, KnowledgeSource, str]] = []
     query_lower = query.lower().strip()
-    for src, chunk, tf, dl in chunk_records:
-        score = 0.0
+    for src, chunk, tf, dl, vec in chunk_records:
+        bm25 = 0.0
         for term in query_tokens:
             if term not in tf:
                 continue
             idf = math.log(1.0 + (n_docs - df[term] + 0.5) / (df[term] + 0.5))
             freq = tf[term]
             denom = freq + k1 * (1.0 - b + b * (dl / max(1.0, avg_dl)))
-            score += idf * ((freq * (k1 + 1.0)) / max(1e-6, denom))
+            bm25 += idf * ((freq * (k1 + 1.0)) / max(1e-6, denom))
 
-        # Exact phrase bonus
-        if query_lower in (src.title + " " + chunk).lower():
-            score += 2.0
-
-        if score > 0:
-            scored.append((score, src, chunk))
+        vec_sim = cosine_similarity(query_vec, vec)
+        phrase_bonus = 2.0 if query_lower in (src.title + " " + chunk).lower() else 0.0
+        total_score = bm25 + (2.5 * vec_sim) + phrase_bonus
+        if bm25 > 0 or vec_sim >= 0.25 or phrase_bonus > 0:
+            scored.append((total_score, src, chunk))
 
     scored.sort(key=lambda item: item[0], reverse=True)
     max_score = scored[0][0] if scored else 1.0

@@ -1,4 +1,4 @@
-"""FastAPI dependencies for authentication, workspace tenant isolation, and compiled graphs."""
+"""FastAPI dependencies for authentication, organization/brand tenant isolation, and compiled graphs."""
 
 from typing import Any
 
@@ -9,7 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from brahmastra.core.database import get_db
 from brahmastra.core.security import decode_access_token
-from brahmastra.models.entities import User, Workspace, WorkspaceMember
+from brahmastra.models.entities import (
+    Organization,
+    OrganizationMembership,
+    User,
+    Workspace,
+    WorkspaceMember,
+)
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -35,6 +41,40 @@ async def get_current_user(
     return user
 
 
+async def require_organization_access(
+    organization_id: str,
+    user: User,
+    db: AsyncSession,
+    *,
+    allowed_roles: tuple[str, ...] = ("owner", "admin", "member", "viewer"),
+) -> tuple[Organization, OrganizationMembership]:
+    """Verify organization access strictly from authenticated identity and membership."""
+    membership = (
+        await db.execute(
+            select(OrganizationMembership).where(
+                OrganizationMembership.organization_id == organization_id,
+                OrganizationMembership.user_id == user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if membership is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not belong to this organization",
+        )
+    if membership.role not in allowed_roles:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Organization role '{membership.role}' lacks permission for this action",
+        )
+    org = (
+        await db.execute(select(Organization).where(Organization.id == organization_id))
+    ).scalar_one_or_none()
+    if org is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
+    return org, membership
+
+
 async def require_workspace_access(
     workspace_id: str,
     user: User,
@@ -42,7 +82,13 @@ async def require_workspace_access(
     *,
     allowed_roles: tuple[str, ...] = ("owner", "editor", "reviewer", "viewer"),
 ) -> tuple[Workspace, WorkspaceMember]:
-    """Enforce strict multi-tenant workspace membership and role boundaries."""
+    """Enforce strict multi-tenant brand workspace membership and role boundaries."""
+    workspace = (
+        await db.execute(select(Workspace).where(Workspace.id == workspace_id))
+    ).scalar_one_or_none()
+    if workspace is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
+
     membership = (
         await db.execute(
             select(WorkspaceMember).where(
@@ -51,23 +97,42 @@ async def require_workspace_access(
             )
         )
     ).scalar_one_or_none()
-    if membership is None:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have access to this workspace",
-        )
-    if membership.role not in allowed_roles:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Role '{membership.role}' lacks permission for this operation",
-        )
+    if membership is not None:
+        if membership.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Role '{membership.role}' lacks permission for this operation",
+            )
+        return workspace, membership
 
-    workspace = (
-        await db.execute(select(Workspace).where(Workspace.id == workspace_id))
-    ).scalar_one_or_none()
-    if workspace is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
-    return workspace, membership
+    # Agency organization owners/admins retain delegated access across org brands
+    if workspace.organization_id:
+        org_membership = (
+            await db.execute(
+                select(OrganizationMembership).where(
+                    OrganizationMembership.organization_id == workspace.organization_id,
+                    OrganizationMembership.user_id == user.id,
+                    OrganizationMembership.role.in_(("owner", "admin")),
+                )
+            )
+        ).scalar_one_or_none()
+        if org_membership is not None:
+            synthetic = WorkspaceMember(
+                workspace_id=workspace.id,
+                user_id=user.id,
+                role="owner" if org_membership.role == "owner" else "editor",
+            )
+            if synthetic.role not in allowed_roles:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Role '{synthetic.role}' lacks permission for this operation",
+                )
+            return workspace, synthetic
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You do not have access to this workspace",
+    )
 
 
 def get_video_research_graph(request: Request) -> Any:
