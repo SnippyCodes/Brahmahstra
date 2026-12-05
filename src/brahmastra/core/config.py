@@ -1,4 +1,4 @@
-"""Application configuration via pydantic-settings (local + AWS small-scale production)."""
+"""Application configuration via pydantic-settings (local + GCP Cloud Run + AWS)."""
 
 from functools import lru_cache
 
@@ -18,14 +18,28 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = True
 
-    # Database: SQLite WAL locally, Aurora PostgreSQL / Aurora DSQL in AWS via DATABASE_URL
+    # Database: SQLite WAL locally, Cloud SQL PostgreSQL (+ pgvector) or Aurora in cloud
     database_url: str = "sqlite+aiosqlite:///./brahmastra.db"
 
-    # Authentication & tenant security
+    # Authentication & API Gateway Guardrails
     auth_secret: str = "dev-change-this-secret-in-production-32chars"
     access_token_expire_minutes: int = 1440
+    rate_limit_requests_per_minute: int = 180
+    max_request_body_bytes: int = 10 * 1024 * 1024  # 10 MB
 
-    # AWS Cloud Configuration (small-scale serverless / Bedrock / S3 / SQS)
+    # Google Cloud Platform (Primary Deployment Direction)
+    gcp_project_id: str = ""
+    gcp_location: str = "asia-south1"
+    gcs_bucket: str = ""
+    cloud_tasks_queue: str = ""
+    worker_service_url: str = ""
+    worker_shared_secret: str = "dev-worker-shared-secret"
+    local_storage_dir: str = "./local_storage"
+
+    # Optional Redis Cache & Rate-Limit Store
+    redis_url: str = ""
+
+    # AWS Cloud Configuration (Alternative Serverless / Bedrock / S3 / SQS)
     aws_region: str = "ap-south-1"
     aws_s3_bucket: str = ""
     aws_sqs_queue_url: str = ""
@@ -36,7 +50,7 @@ class Settings(BaseSettings):
     bedrock_reasoning_model_id: str = "apac.anthropic.claude-sonnet-4-20250514-v1:0"
     bedrock_max_tokens: int = 2048
 
-    # Model-agnostic gateway (LiteLLM fallback / non-AWS providers)
+    # Model-agnostic gateway (Gemini / Vertex AI / OpenAI / Anthropic via LiteLLM)
     openai_api_key: str = ""
     anthropic_api_key: str = ""
     gemini_api_key: str = ""

@@ -9,6 +9,7 @@ import secrets
 import socket
 import time
 import uuid
+from collections import defaultdict, deque
 from urllib.parse import urlparse
 
 from fastapi import HTTPException, status
@@ -165,6 +166,98 @@ class RequestTelemetryMiddleware:
                 headers.append((b"x-request-id", request_id.encode("ascii")))
                 headers.append((b"x-process-time-ms", f"{elapsed_ms:.2f}".encode("ascii")))
                 message["headers"] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
+class RateLimitAndPayloadMiddleware:
+    """Pure ASGI middleware enforcing request body size limits and per-client rate limits."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+        self._buckets: dict[str, deque[float]] = defaultdict(deque)
+        self._redis_client = None
+
+    async def _check_rate_limit(self, client_key: str, limit: int) -> tuple[bool, int]:
+        settings = get_settings()
+        if settings.redis_url.strip():
+            try:
+                if self._redis_client is None:
+                    import redis.asyncio as aioredis
+
+                    self._redis_client = aioredis.from_url(settings.redis_url.strip())
+                window_key = f"rl:{client_key}:{int(time.time() // 60)}"
+                count = await self._redis_client.incr(window_key)
+                if count == 1:
+                    await self._redis_client.expire(window_key, 65)
+                remaining = max(0, limit - int(count))
+                return int(count) <= limit, remaining
+            except Exception:  # noqa: BLE001
+                pass
+
+        now = time.monotonic()
+        cutoff = now - 60.0
+        bucket = self._buckets[client_key]
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= limit:
+            return False, 0
+        bucket.append(now)
+        return True, max(0, limit - len(bucket))
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        settings = get_settings()
+        headers = {k.lower(): v for k, v in scope.get("headers", [])}
+        raw_len = headers.get(b"content-length")
+        if raw_len is not None:
+            try:
+                if int(raw_len.decode("ascii")) > settings.max_request_body_bytes:
+                    payload = json.dumps({"detail": "Request payload exceeds size limit"}).encode("utf-8")
+                    await send(
+                        {
+                            "type": "http.response.start",
+                            "status": 413,
+                            "headers": [
+                                (b"content-type", b"application/json"),
+                                (b"content-length", str(len(payload)).encode("ascii")),
+                            ],
+                        }
+                    )
+                    await send({"type": "http.response.body", "body": payload})
+                    return
+            except ValueError:
+                pass
+
+        client_host = (scope.get("client") or ("unknown", 0))[0]
+        allowed, remaining = await self._check_rate_limit(
+            client_host, settings.rate_limit_requests_per_minute
+        )
+        if not allowed:
+            payload = json.dumps({"detail": "Rate limit exceeded; retry shortly"}).encode("utf-8")
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 429,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"retry-after", b"60"),
+                        (b"content-length", str(len(payload)).encode("ascii")),
+                    ],
+                }
+            )
+            await send({"type": "http.response.body", "body": payload})
+            return
+
+        async def send_wrapper(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                resp_headers = list(message.get("headers", []))
+                resp_headers.append((b"x-ratelimit-remaining", str(remaining).encode("ascii")))
+                message["headers"] = resp_headers
             await send(message)
 
         await self.app(scope, receive, send_wrapper)

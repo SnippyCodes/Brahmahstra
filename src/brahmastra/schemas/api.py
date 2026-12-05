@@ -34,9 +34,31 @@ class UserOut(BaseModel):
     created_at: datetime
 
 
-# --- Workspaces & Brand Context ---
+# --- Organizations (Agency / Business Multi-Tenancy) ---
+class OrganizationCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=160)
+    plan_tier: str = "free"
+
+
+class OrganizationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    owner_id: str
+    name: str
+    slug: str
+    plan_tier: str
+    created_at: datetime
+
+
+class OrganizationInviteRequest(BaseModel):
+    email: str
+    role: str = Field(default="member", pattern="^(admin|member|viewer)$")
+
+
+# --- Workspaces (Brands) & Brand Context ---
 class WorkspaceCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=160)
+    organization_id: str | None = None
     website_url: str | None = None
     industry: str = "Creator & Digital Media"
     primary_platform: str = "youtube"
@@ -61,6 +83,7 @@ class WorkspaceUpdate(BaseModel):
 class WorkspaceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
+    organization_id: str | None = None
     owner_id: str
     name: str
     slug: str
@@ -499,3 +522,56 @@ class PerformanceOutcomeOut(BaseModel):
 # --- Credits ---
 class CreditTopupRequest(BaseModel):
     pack: str = Field(..., pattern="^(starter|growth|scale)$")
+
+
+# --- File Objects (GCS / Object Store) ---
+class FileObjectOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    organization_id: str | None
+    workspace_id: str
+    uploaded_by: str | None
+    filename: str
+    content_type: str
+    size_bytes: int
+    storage_backend: str
+    object_path: str
+    object_uri: str
+    created_at: datetime
+
+
+# --- Async Background Jobs (Cloud Tasks / Worker) ---
+class BackgroundJobEnqueueRequest(BaseModel):
+    workspace_id: str
+    job_type: str = Field(
+        ...,
+        pattern="^(ingest_url|market_research|boardroom_campaign|creative_kit)$",
+    )
+    payload: dict[str, Any] = Field(default_factory=dict)
+    idempotency_key: str | None = None
+
+
+class BackgroundJobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    organization_id: str | None
+    workspace_id: str
+    created_by: str | None
+    job_type: str
+    status: str
+    idempotency_key: str
+    payload_json: dict[str, Any]
+    result_json: dict[str, Any]
+    error_message: str | None
+    attempts: int
+    max_attempts: int
+    created_at: datetime
+    started_at: datetime | None
+    completed_at: datetime | None
+
+
+class WorkerExecuteJobRequest(BaseModel):
+    job_id: str
+    organization_id: str | None = None
+    workspace_id: str
+    job_type: str
