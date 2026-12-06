@@ -1,19 +1,20 @@
 # Project Brahmastra — Backend Implementation Checklist & Build Status
 
-> **Last Updated:** December 5, 2026  
+> **Last Updated:** December 6, 2026  
 > **Sources:** [Comp.md](./Comp.md) (Okara AI competitive audit) + [PROTOTYPE_CHECKLIST.md](./PROTOTYPE_CHECKLIST.md) + [Project-Brahmastra Kundli (2).pdf](./Project-Brahmastra%20Kundli%20(2).pdf)  
-> **Status Legend:** `[x]` Implemented & verified in Python backend (`ruff` + `pytest`: 12/12 passing) | `[ ]` Planned for Alpha / Paid Beta / Commercial V1
+> **Status Legend:** `[x]` Implemented & verified in Python backend (`ruff` + `pytest`: 15 passed, 17 DeepEval tests skipped offline) | `[ ]` Planned for Alpha / Paid Beta / Commercial V1
 
 ---
 
 ## Phase 0: Core Infrastructure, Multi-Tenancy, Model Gateway & Governance
 
-- [x] **[Foundation]** Multi-tenant SQLAlchemy 2.0 async schema (`src/brahmastra/models/entities.py`) with `Organization` -> `OrganizationMembership` -> `Workspace` (Brand) -> `Campaign` hierarchy, RBAC memberships (`owner`, `editor`, `reviewer`, `viewer`), SQLite WAL local mode, PostgreSQL `asyncpg` + `pgvector` support (`DATABASE_URL`), and PostgreSQL RLS policies (`infra/sql/rls_policies.sql`).
+- [x] **[Foundation]** Multi-tenant SQLAlchemy 2.0 async schema (`src/brahmastra/models/entities.py`) with `Organization` -> `OrganizationMembership` -> `Workspace` (Brand) -> `Campaign` hierarchy, RBAC memberships (`owner`, `editor`, `reviewer`, `viewer`), SQLite WAL local mode, PostgreSQL `asyncpg` + `pgvector` support (`DATABASE_URL` + `.env.local` normalization), Alembic migrations (`alembic/` + `0001_initial.py`, retiring `create_all` in production with Lambda-sized connection pools), and 20-table PostgreSQL RLS policies (`infra/sql/rls_policies.sql` + `after_begin` session hook) — **verified live on Neon PostgreSQL**.
 - [x] **[Foundation]** Bearer JWT auth + scrypt password hashing + SSRF URL validation + pure-ASGI rate limiter & payload size guard (`src/brahmastra/core/security.py`, optional Redis backing via `REDIS_URL`) + pure-ASGI telemetry middleware (`X-Request-ID`, `X-Process-Time-Ms`).
-- [x] **[Foundation]** Tiered Model Gateway (`src/brahmastra/core/llm.py`) supporting Amazon Bedrock Converse API (`src/brahmastra/core/aws.py`, `USE_AWS_BEDROCK`) and LiteLLM, budget cap enforcement (`max_workflow_budget_usd`), and deterministic local synthesis fallback.
+- [x] **[Foundation]** Tiered Model Gateway (`src/brahmastra/core/llm.py`) supporting Amazon Bedrock Converse API (`src/brahmastra/core/aws.py`, `botocore[crt]`, `USE_AWS_BEDROCK`) and LiteLLM (verified live via OpenRouter), budget cap enforcement (`max_workflow_budget_usd`), strict production LLM error surfacing (`allow_llm_fallback`), markdown JSON fence-stripping (`_clean_response`), and deterministic local synthesis fallback in dev/test.
 - [x] **[Brahmastra Edge]** Epistemic governance primitives (`src/brahmastra/core/epistemic.py`) tagging outputs as `Verified`, `Estimated`, `Strategic recommendation`, or `Unknown / insufficient data` with citations & missing inputs.
-- [x] **[Foundation]** Atomic SQL credit ledger, cost-per-workflow, latency, and immutable `AuditLog` (`src/brahmastra/services/credits.py`, `/api/v1/telemetry/*`).
-- [x] **[Foundation]** Chunked `KnowledgeChunk` `pgvector`/BM25 hybrid retrieval + `FileObject` binary store via AWS S3 / local fallback (`src/brahmastra/core/aws.py`, `/api/v1/knowledge/upload-file`) + async `BackgroundJob` queue via AWS SQS & Lambda handler (`src/brahmastra/lambda_handler.py`, `Dockerfile.lambda`, `infra/stacks/brahmastra_stack.py`).
+- [x] **[Foundation]** Pre-flight credit checks (`ensure_sufficient_credits`) + atomic SQL credit ledger, cost-per-workflow, latency, and immutable `AuditLog` (`src/brahmastra/services/credits.py`, `/api/v1/telemetry/*`).
+- [x] **[Foundation]** Chunked `KnowledgeChunk` `pgvector`/BM25 hybrid retrieval + `FileObject` binary store via AWS S3 / local fallback (`src/brahmastra/core/aws.py`, `/api/v1/knowledge/upload-file`) + split API (30s) & SQS Worker (180s) Lambdas with transient retry & DLQ error handling (`src/brahmastra/lambda_handler.py`, `src/brahmastra/services/jobs.py`, `Dockerfile.lambda`, `infra/stacks/brahmastra_stack.py`).
+- [x] **[Quality & Evals]** Committed **DeepEval** build-loop suites (`tests/evals/`) with LangGraph `CallbackHandler` tracing (`boardroom` 4/4, `creative_studio` 3/3, `market_research` 3/3, `video_research` suite committed).
 - [ ] **[Foundation]** 30-day hard deletion & GDPR export background jobs + Google OAuth / Magic Link login + Cloud Logging / OpenTelemetry / Sentry exporter integration.
 - [ ] **[Foundation]** Google OAuth & Magic Link login + OpenTelemetry / Sentry exporter integration.
 
