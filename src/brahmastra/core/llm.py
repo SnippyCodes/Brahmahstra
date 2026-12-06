@@ -104,7 +104,7 @@ class ModelRouter:
                 out_tok = res["output_tokens"]
                 est_cost = (in_tok * 0.000003) + (out_tok * 0.000015)
                 return LLMResponse(
-                    content=res["text"],
+                    content=self._clean_response(res["text"], response_format),
                     model=f"bedrock:{model}",
                     tier=tier,
                     prompt_tokens=in_tok,
@@ -114,6 +114,8 @@ class ModelRouter:
                     used_fallback_synthesizer=False,
                 )
             except Exception as exc:  # noqa: BLE001
+                if not self.settings.should_fallback_on_llm_error:
+                    raise RuntimeError(f"Bedrock completion failed for {model}: {exc}") from exc
                 fallback_text = (
                     fallback_builder()
                     if fallback_builder is not None
@@ -157,7 +159,7 @@ class ModelRouter:
                     cost_usd = (prompt_tokens * 0.0000015) + (completion_tokens * 0.000006)
 
                 return LLMResponse(
-                    content=content,
+                    content=self._clean_response(content, response_format),
                     model=model,
                     tier=tier,
                     prompt_tokens=prompt_tokens,
@@ -167,6 +169,8 @@ class ModelRouter:
                     used_fallback_synthesizer=False,
                 )
             except Exception as exc:  # noqa: BLE001
+                if not self.settings.should_fallback_on_llm_error:
+                    raise RuntimeError(f"LLM completion failed for {model}: {exc}") from exc
                 fallback_text = (
                     fallback_builder()
                     if fallback_builder is not None
@@ -199,6 +203,19 @@ class ModelRouter:
             latency_ms=round(latency_ms, 2),
             used_fallback_synthesizer=True,
         )
+
+    @staticmethod
+    def _clean_response(text: str, response_format: dict[str, Any] | None) -> str:
+        """Strip markdown code fences when JSON output was requested."""
+        cleaned = text.strip()
+        if response_format and response_format.get("type") == "json_object" and cleaned.startswith("```"):
+            lines = cleaned.splitlines()
+            if lines and lines[0].startswith("```"):
+                lines = lines[1:]
+            if lines and lines[-1].strip() == "```":
+                lines = lines[:-1]
+            cleaned = "\n".join(lines).strip()
+        return cleaned
 
     @staticmethod
     def _default_fallback(messages: list[dict[str, str]]) -> str:

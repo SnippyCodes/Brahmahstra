@@ -135,3 +135,91 @@ def test_lambda_handler_handles_sqs_and_http_events(tmp_path: Path) -> None:
     assert resp["statusCode"] == 200
     body = json.loads(resp["body"])
     assert body["status"] == "ok"
+
+
+async def test_background_job_retries_transient_errors_and_stops_on_permanent(tmp_path: Path) -> None:
+    import pytest
+
+    from brahmastra.core.database import create_engine_and_sessionmaker, init_db
+    from brahmastra.models.entities import BackgroundJob, User, Workspace, WorkspaceMember
+    from brahmastra.services.jobs import execute_background_job
+
+    db_file = tmp_path / "jobs_retry.db"
+    eng, session_factory = create_engine_and_sessionmaker(
+        database_url=f"sqlite+aiosqlite:///{db_file.as_posix()}"
+    )
+    await init_db(eng)
+
+    async with session_factory() as db:
+        user = User(email="retry@example.com", full_name="Retry Tester", hashed_password="x")
+        db.add(user)
+        await db.flush()
+        ws = Workspace(owner_id=user.id, name="Retry WS", slug="retry-ws")
+        db.add(ws)
+        await db.flush()
+        db.add(WorkspaceMember(workspace_id=ws.id, user_id=user.id, role="owner"))
+        transient_job = BackgroundJob(
+            workspace_id=ws.id,
+            created_by=user.id,
+            job_type="market_research",
+            payload_json={"topic": "coffee"},
+            max_attempts=2,
+        )
+        perm_job = BackgroundJob(
+            workspace_id=ws.id,
+            created_by=user.id,
+            job_type="market_research",
+            payload_json={"topic": "coffee"},
+            max_attempts=3,
+        )
+        db.add_all([transient_job, perm_job])
+        await db.commit()
+        t_id, p_id, ws_id = transient_job.id, perm_job.id, ws.id
+
+    # Attempt 1 transient error -> marks 'retrying' and re-raises for SQS batchItemFailures
+    with (
+        patch("brahmastra.services.jobs.run_live_market_research", side_effect=RuntimeError("Bedrock 503")),
+        pytest.raises(RuntimeError, match="Bedrock 503"),
+    ):
+        await execute_background_job(job_id=t_id, workspace_id=ws_id, session_factory=session_factory)
+
+    # Attempt 2 hits max_attempts -> marks 'failed' and returns without re-raising
+    with patch("brahmastra.services.jobs.run_live_market_research", side_effect=RuntimeError("Bedrock 503")):
+        final_t = await execute_background_job(
+            job_id=t_id, workspace_id=ws_id, session_factory=session_factory
+        )
+    assert final_t is not None and final_t.status == "failed" and final_t.attempts == 2
+
+    # Permanent error -> marks 'failed' immediately on attempt 1 without re-raising
+    with patch("brahmastra.services.jobs.run_live_market_research", side_effect=PermissionError("revoked")):
+        final_p = await execute_background_job(
+            job_id=p_id, workspace_id=ws_id, session_factory=session_factory
+        )
+    assert final_p is not None and final_p.status == "failed" and final_p.attempts == 1
+
+    await eng.dispose()
+
+
+async def test_production_llm_surfaces_errors_and_preflight_credits_fail_fast() -> None:
+    import pytest
+    from fastapi import HTTPException
+
+    from brahmastra.models.entities import Workspace
+    from brahmastra.services.credits import ensure_sufficient_credits
+
+    router = ModelRouter()
+    router.settings = Settings(
+        environment="production",
+        auth_secret="a" * 40,
+        use_aws_bedrock=True,
+    )
+    with (
+        patch("brahmastra.core.llm.bedrock_adapter.converse", side_effect=RuntimeError("throttled")),
+        pytest.raises(RuntimeError, match="Bedrock completion failed"),
+    ):
+        await router.complete(messages=[{"role": "user", "content": "Plan"}], tier=ModelTier.FAST)
+
+    low_ws = Workspace(owner_id="u1", name="Low", slug="low", credit_balance=2)
+    with pytest.raises(HTTPException) as exc_info:
+        ensure_sufficient_credits(low_ws, "boardroom_campaign")
+    assert exc_info.value.status_code == 402

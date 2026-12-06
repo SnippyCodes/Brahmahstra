@@ -84,48 +84,55 @@ class BrahmastraStack(Stack):
             ),
         )
 
-        # 4. FastAPI Lambdalith container function (all Python deps bundled cleanly via Dockerfile.lambda)
-        # Swap DATABASE_URL to your Aurora DSQL or Aurora PostgreSQL serverless endpoint for production.
+        # 4. Split API (30s HTTP API GW cap) and SQS Worker (180s async AI/crawl) Lambdas
+        shared_env = {
+            "ENVIRONMENT": "production",
+            "DEBUG": "false",
+            "USE_AWS_BEDROCK": "true",
+            "AWS_S3_BUCKET": artifacts_bucket.bucket_name,
+            "AWS_SQS_QUEUE_URL": jobs_queue.queue_url,
+            "AUTH_SECRET": auth_secret.secret_value.unsafe_unwrap(),
+        }
+        bedrock_policy = iam.PolicyStatement(
+            actions=[
+                "bedrock:InvokeModel",
+                "bedrock:InvokeModelWithResponseStream",
+            ],
+            resources=[
+                "arn:aws:bedrock:*::foundation-model/*",
+                f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/*",
+            ],
+        )
+
         api_fn = lambda_.DockerImageFunction(
             self,
             "BrahmastraApiFunction",
             code=lambda_.DockerImageCode.from_image_asset("..", file="Dockerfile.lambda"),
             memory_size=1024,
-            timeout=Duration.seconds(60),
-            environment={
-                "ENVIRONMENT": "production",
-                "DEBUG": "false",
-                "USE_AWS_BEDROCK": "true",
-                "AWS_S3_BUCKET": artifacts_bucket.bucket_name,
-                "AWS_SQS_QUEUE_URL": jobs_queue.queue_url,
-                "AUTH_SECRET": auth_secret.secret_value.unsafe_unwrap(),
-            },
+            timeout=Duration.seconds(30),
+            environment=shared_env,
+        )
+        worker_fn = lambda_.DockerImageFunction(
+            self,
+            "BrahmastraWorkerFunction",
+            code=lambda_.DockerImageCode.from_image_asset("..", file="Dockerfile.lambda"),
+            memory_size=1024,
+            timeout=Duration.seconds(180),
+            environment=shared_env,
         )
 
-        # Least-privilege resource grants
-        artifacts_bucket.grant_read_write(api_fn)
+        for fn in (api_fn, worker_fn):
+            artifacts_bucket.grant_read_write(fn)
+            auth_secret.grant_read(fn)
+            fn.add_to_role_policy(bedrock_policy)
+
         jobs_queue.grant_send_messages(api_fn)
-        auth_secret.grant_read(api_fn)
 
-        # Scoped Bedrock Converse invocation permissions (no wildcard bedrock:*)
-        api_fn.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=[
-                    "bedrock:InvokeModel",
-                    "bedrock:InvokeModelWithResponseStream",
-                ],
-                resources=[
-                    "arn:aws:bedrock:*::foundation-model/*",
-                    f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/*",
-                ],
-            )
-        )
-
-        # Async worker trigger on SQS
-        api_fn.add_event_source(
+        # Async worker trigger on SQS (batch_size=1 isolates long LLM/crawl failures)
+        worker_fn.add_event_source(
             event_sources.SqsEventSource(
                 jobs_queue,
-                batch_size=5,
+                batch_size=1,
                 report_batch_item_failures=True,
             )
         )

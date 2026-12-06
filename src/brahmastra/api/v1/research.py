@@ -8,7 +8,11 @@ from brahmastra.api.deps import get_current_user, require_workspace_access
 from brahmastra.core.database import get_db
 from brahmastra.models.entities import MarketResearchReport, User
 from brahmastra.schemas.api import MarketResearchOut, MarketResearchRequest
-from brahmastra.services.credits import charge_workspace_credits, record_audit_event
+from brahmastra.services.credits import (
+    charge_workspace_credits,
+    ensure_sufficient_credits,
+    record_audit_event,
+)
 from brahmastra.services.market_research import run_live_market_research
 
 router = APIRouter(prefix="/research", tags=["Live Market Research Agent"])
@@ -24,6 +28,7 @@ async def execute_market_research(
     ws, _ = await require_workspace_access(
         payload.workspace_id, current_user, db, allowed_roles=("owner", "editor")
     )
+    ensure_sufficient_credits(ws, "market_research")
     report = await run_live_market_research(
         db,
         workspace=ws,

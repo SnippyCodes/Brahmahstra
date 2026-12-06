@@ -27,6 +27,25 @@ CREDIT_COSTS: dict[str, int] = {
 }
 
 
+def ensure_sufficient_credits(
+    workspace: Workspace,
+    action_type: str,
+    credits: int | None = None,
+) -> int:
+    """Fail fast with 402 before expensive LLM/crawl work when balance is insufficient."""
+    # shortcut: non-locking pre-flight check; exact-boundary races still guarded by atomic SQL in charge_workspace_credits
+    amount = CREDIT_COSTS.get(action_type, 1) if credits is None else credits
+    if amount > 0 and workspace.credit_balance < amount:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                f"Insufficient workspace credits ({workspace.credit_balance} remaining, "
+                f"{amount} required for '{action_type}'). Top up credits or upgrade plan."
+            ),
+        )
+    return amount
+
+
 async def charge_workspace_credits(
     db: AsyncSession,
     *,

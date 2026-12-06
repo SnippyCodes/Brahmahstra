@@ -16,7 +16,11 @@ from brahmastra.services.creative_studio import (
     adapt_concept_across_formats,
     generate_creative_kit,
 )
-from brahmastra.services.credits import charge_workspace_credits, record_audit_event
+from brahmastra.services.credits import (
+    charge_workspace_credits,
+    ensure_sufficient_credits,
+    record_audit_event,
+)
 
 router = APIRouter(prefix="/creative", tags=["Creative & Production Studio"])
 
@@ -31,6 +35,7 @@ async def generate_studio_kit(
     ws, _ = await require_workspace_access(
         payload.workspace_id, current_user, db, allowed_roles=("owner", "editor")
     )
+    ensure_sufficient_credits(ws, "creative_studio")
     asset = await generate_creative_kit(
         db,
         workspace=ws,
@@ -74,6 +79,7 @@ async def adapt_concept_formats(
     ws, _ = await require_workspace_access(
         payload.workspace_id, current_user, db, allowed_roles=("owner", "editor")
     )
+    ensure_sufficient_credits(ws, "creative_studio")
     if payload.source_asset_id:
         parent = (
             await db.execute(

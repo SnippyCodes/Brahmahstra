@@ -22,7 +22,11 @@ from brahmastra.models.entities import (
 )
 from brahmastra.schemas.api import BoardroomRunRequest, CampaignOut
 from brahmastra.services.boardroom import BoardroomState, run_boardroom_workflow
-from brahmastra.services.credits import charge_workspace_credits, record_audit_event
+from brahmastra.services.credits import (
+    charge_workspace_credits,
+    ensure_sufficient_credits,
+    record_audit_event,
+)
 from brahmastra.services.knowledge_brain import search_knowledge_sources
 from brahmastra.services.learning_loop import get_workspace_learning_summary
 
@@ -40,6 +44,7 @@ async def run_signature_workflow(
     ws, _ = await require_workspace_access(
         payload.workspace_id, current_user, db, allowed_roles=("owner", "editor")
     )
+    ensure_sufficient_credits(ws, "boardroom_campaign")
 
     docs = (
         await db.execute(select(BrandDocument).where(BrandDocument.workspace_id == ws.id))

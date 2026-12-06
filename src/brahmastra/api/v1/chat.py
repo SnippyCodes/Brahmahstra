@@ -20,7 +20,11 @@ from brahmastra.schemas.api import (
     ChatSessionOut,
     ChatTurnRequest,
 )
-from brahmastra.services.credits import CREDIT_COSTS, charge_workspace_credits
+from brahmastra.services.credits import (
+    CREDIT_COSTS,
+    charge_workspace_credits,
+    ensure_sufficient_credits,
+)
 from brahmastra.services.video_research import (
     prepare_chat_context,
     run_video_research_turn,
@@ -118,6 +122,8 @@ async def send_chat_message(
     """Run one grounded research turn via LangGraph and return assistant message + video angles."""
     session = await _load_owned_session(session_id, current_user, db)
     ws, _ = await require_workspace_access(session.workspace_id, current_user, db)
+    action_key = "video_research_turn" if session.mode == "video_research" else "ai_cmo_turn"
+    ensure_sufficient_credits(ws, action_key)
 
     history_rows = (
         await db.execute(
@@ -147,7 +153,6 @@ async def send_chat_message(
     )
     result = await run_video_research_turn(graph, state)
 
-    action_key = "video_research_turn" if session.mode == "video_research" else "ai_cmo_turn"
     credits = CREDIT_COSTS[action_key]
     await charge_workspace_credits(
         db,
@@ -190,6 +195,8 @@ async def stream_chat_message(
     """Stream video research citations and synthesis tokens over Server-Sent Events (SSE)."""
     session = await _load_owned_session(session_id, current_user, db)
     ws, _ = await require_workspace_access(session.workspace_id, current_user, db)
+    action_key = "video_research_turn" if session.mode == "video_research" else "ai_cmo_turn"
+    ensure_sufficient_credits(ws, action_key)
 
     history_rows = (
         await db.execute(
