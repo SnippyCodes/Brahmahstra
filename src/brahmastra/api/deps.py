@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from brahmastra.core.database import get_db, set_rls_org_context
+from brahmastra.core.database import get_db, set_rls_org_context, set_rls_user_context
 from brahmastra.core.security import decode_access_token
 from brahmastra.models.entities import (
     Organization,
@@ -38,6 +38,7 @@ async def get_current_user(
     user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    await set_rls_user_context(db, user.id)
     return user
 
 

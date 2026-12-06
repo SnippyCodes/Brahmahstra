@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session
 
 from brahmastra.core.config import get_settings
 
@@ -45,9 +45,10 @@ def create_engine_and_sessionmaker(
         "future": True,
     }
     if not is_sqlite:
+        is_prod = settings.environment.strip().lower() not in {"development", "dev", "test", "local"}
         engine_kwargs["pool_pre_ping"] = True
-        engine_kwargs["pool_size"] = 10
-        engine_kwargs["max_overflow"] = 20
+        engine_kwargs["pool_size"] = 2 if is_prod else 10
+        engine_kwargs["max_overflow"] = 3 if is_prod else 20
 
     target_engine = create_async_engine(url, **engine_kwargs)
     if is_sqlite:
@@ -60,6 +61,25 @@ def create_engine_and_sessionmaker(
         autoflush=False,
     )
     return target_engine, session_factory
+
+
+@event.listens_for(Session, "after_begin")
+def _apply_rls_on_begin(session: Session, _transaction, connection) -> None:
+    """Re-apply transaction-local RLS tenant context on every new Postgres transaction (e.g. post-commit refresh)."""
+    if connection.dialect.name != "postgresql":
+        return
+    org_id = session.info.get("rls_org_id")
+    user_id = session.info.get("rls_user_id")
+    if org_id:
+        connection.execute(
+            text("SELECT set_config('app.current_org_id', :org_id, true)"),
+            {"org_id": org_id},
+        )
+    if user_id:
+        connection.execute(
+            text("SELECT set_config('app.current_user_id', :user_id, true)"),
+            {"user_id": user_id},
+        )
 
 
 engine, async_session_factory = create_engine_and_sessionmaker()
@@ -78,11 +98,25 @@ async def set_rls_org_context(db: AsyncSession, organization_id: str | None) -> 
     """Set PostgreSQL transaction-local RLS tenant variable when running on PostgreSQL."""
     if not organization_id:
         return
+    db.info["rls_org_id"] = organization_id
     bind = db.get_bind()
     if bind is not None and bind.dialect.name == "postgresql":
         await db.execute(
             text("SELECT set_config('app.current_org_id', :org_id, true)"),
             {"org_id": organization_id},
+        )
+
+
+async def set_rls_user_context(db: AsyncSession, user_id: str | None) -> None:
+    """Set PostgreSQL transaction-local authenticated user ID for membership/workspace lookups."""
+    if not user_id:
+        return
+    db.info["rls_user_id"] = user_id
+    bind = db.get_bind()
+    if bind is not None and bind.dialect.name == "postgresql":
+        await db.execute(
+            text("SELECT set_config('app.current_user_id', :user_id, true)"),
+            {"user_id": user_id},
         )
 
 

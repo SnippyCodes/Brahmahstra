@@ -1,6 +1,7 @@
 """Application configuration via pydantic-settings (local + AWS Lambda/ECS/Bedrock)."""
 
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,7 +11,7 @@ class Settings(BaseSettings):
     """Runtime settings loaded from environment variables and `.env`."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", ".env.local"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -37,9 +38,9 @@ class Settings(BaseSettings):
     aws_s3_bucket: str = ""
     aws_sqs_queue_url: str = ""
     use_aws_bedrock: bool = False
-    bedrock_fast_model_id: str = "apac.anthropic.claude-3-5-haiku-20241022-v1:0"
-    bedrock_primary_model_id: str = "apac.anthropic.claude-sonnet-4-20250514-v1:0"
-    bedrock_reasoning_model_id: str = "apac.anthropic.claude-sonnet-4-20250514-v1:0"
+    bedrock_fast_model_id: str = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+    bedrock_primary_model_id: str = "global.anthropic.claude-sonnet-4-5-20250929-v1:0"
+    bedrock_reasoning_model_id: str = "global.anthropic.claude-sonnet-4-5-20250929-v1:0"
     bedrock_max_tokens: int = 2048
 
     # Model-agnostic gateway (LiteLLM fallback / direct API keys)
@@ -51,6 +52,7 @@ class Settings(BaseSettings):
     fast_model: str = "gpt-4o-mini"
     llm_timeout_seconds: float = 45.0
     max_workflow_budget_usd: float = 1.00
+    allow_llm_fallback: bool | None = None
 
     # External research & creator connectors
     youtube_api_key: str = ""
@@ -64,6 +66,25 @@ class Settings(BaseSettings):
     # CORS & MCP Host Security
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     mcp_allowed_hosts: list[str] = ["127.0.0.1:*", "localhost:*"]
+
+    @model_validator(mode="after")
+    def _normalize_database_url(self) -> "Settings":
+        """Normalize Neon/libpq postgresql:// URLs for SQLAlchemy asyncpg."""
+        url = self.database_url.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+asyncpg://" + url.removeprefix("postgres://")
+        elif url.startswith("postgresql://"):
+            url = "postgresql+asyncpg://" + url.removeprefix("postgresql://")
+        if url.startswith("postgresql+asyncpg://"):
+            parts = urlsplit(url)
+            params = []
+            for k, v in parse_qsl(parts.query, keep_blank_values=True):
+                if k == "channel_binding":
+                    continue
+                params.append(("ssl" if k == "sslmode" else k, v))
+            url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(params), parts.fragment))
+        self.database_url = url
+        return self
 
     @model_validator(mode="after")
     def _validate_production_secrets(self) -> "Settings":
@@ -85,6 +106,13 @@ class Settings(BaseSettings):
     def bedrock_enabled(self) -> bool:
         """Return True if Amazon Bedrock inference is enabled via config."""
         return bool(self.use_aws_bedrock)
+
+    @property
+    def should_fallback_on_llm_error(self) -> bool:
+        """Allow deterministic fallback in local/dev/test, but surface LLM errors in production."""
+        if self.allow_llm_fallback is not None:
+            return self.allow_llm_fallback
+        return self.environment.strip().lower() in {"development", "dev", "test", "local"}
 
     @property
     def has_live_llm(self) -> bool:

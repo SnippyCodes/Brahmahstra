@@ -57,7 +57,14 @@ def create_app(*, database_url: str | None = None) -> FastAPI:
         app.state.session_factory = session_factory
         app.state.video_research_graph = build_video_research_graph()
         app.state.boardroom_graph = build_boardroom_graph()
-        await init_db(engine)
+        # Production uses Alembic migrations (`alembic upgrade head`); auto-create only locally/SQLite.
+        if engine.dialect.name == "sqlite" or settings.environment.strip().lower() in {
+            "development",
+            "dev",
+            "test",
+            "local",
+        }:
+            await init_db(engine)
         async with mcp_server.session_manager.run():
             yield
         await engine.dispose()

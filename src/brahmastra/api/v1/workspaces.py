@@ -12,7 +12,7 @@ from brahmastra.api.deps import (
     require_organization_access,
     require_workspace_access,
 )
-from brahmastra.core.database import get_db
+from brahmastra.core.database import get_db, set_rls_org_context
 from brahmastra.models.entities import (
     BrandDocument,
     Organization,
@@ -91,6 +91,7 @@ async def create_workspace(
             )
             org_id = default_org.id
 
+    await set_rls_org_context(db, org_id)
     ws = Workspace(
         organization_id=org_id,
         owner_id=current_user.id,

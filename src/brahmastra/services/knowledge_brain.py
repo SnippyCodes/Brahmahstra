@@ -260,10 +260,13 @@ async def search_knowledge_sources(
     # On PostgreSQL, push top-K vector nearest-neighbor filtering to pgvector instead of scanning all rows.
     chunk_stmt = select(KnowledgeChunk).where(KnowledgeChunk.workspace_id == workspace_id)
     if dialect_name == "postgresql":
+        from pgvector.sqlalchemy import Vector
+        from sqlalchemy import cast
+
         candidate_limit = max(limit * 8, 40)
         chunk_stmt = (
             chunk_stmt.where(KnowledgeChunk.embedding_vec.is_not(None))
-            .order_by(KnowledgeChunk.embedding_vec.cosine_distance(query_vec))
+            .order_by(cast(KnowledgeChunk.embedding_vec, Vector(64)).cosine_distance(query_vec))
             .limit(candidate_limit)
         )
     db_chunks = (await db.execute(chunk_stmt)).scalars().all()
