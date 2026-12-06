@@ -218,6 +218,18 @@ async def run_live_market_research(
         else:
             opportunities = []
 
+        if not findings:
+            findings.append(
+                {
+                    "category": areas[0] if areas else "general",
+                    "finding": f"Market analysis for '{clean_topic}' ({workspace.industry}, {workspace.target_geography}) across focus areas: {', '.join(areas)}.",
+                    "evidence_label": EvidenceLabel.ESTIMATED.value,
+                    "confidence_level": "low",
+                    "confidence_score": 0.45,
+                    "source_date": now_iso,
+                    "references": references[:2],
+                }
+            )
         return json.dumps({"findings": findings, "opportunities": opportunities})
 
     resp = await model_router.complete(
@@ -243,6 +255,7 @@ async def run_live_market_research(
             },
         ],
         tier=ModelTier.REASONING,
+        response_format={"type": "json_object"},
         fallback_builder=_fallback_findings,
     )
 

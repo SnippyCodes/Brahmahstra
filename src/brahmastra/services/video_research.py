@@ -421,6 +421,7 @@ async def _node_synthesize_creator_research(state: VideoResearchState) -> dict[s
         ],
         tier=ModelTier.CREATIVE,
         max_tokens=1800,
+        response_format={"type": "json_object"},
         fallback_builder=_deterministic_payload,
     )
 
@@ -522,9 +523,11 @@ async def prepare_chat_context(
 async def run_video_research_turn(
     compiled_graph: Any,
     state: VideoResearchState,
+    *,
+    config: dict[str, Any] | None = None,
 ) -> VideoResearchState:
     """Execute compiled LangGraph video research turn."""
-    return await compiled_graph.ainvoke(state)
+    return await compiled_graph.ainvoke(state, config=config)
 
 
 async def stream_video_research_events(

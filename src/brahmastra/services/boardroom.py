@@ -199,7 +199,9 @@ async def _step_deliberate(state: BoardroomState) -> dict[str, Any]:
                 "content": (
                     "You run Project Brahmastra's AI CMO Boardroom. Convene all 6 specialized roles: "
                     "AI CMO, Market Research Analyst, Audience Analyst, Creative Strategist, Performance Analyst, "
-                    "and Critical Reviewer. Return strict JSON with keys: synthesized_recommendation, alternatives (list), "
+                    "and Critical Reviewer. Strictly obey every constraint in Context Profile (never propose excluded "
+                    "channels or paid spend when budget is 0 or paid ads are forbidden), apply Past Lessons, and never "
+                    "invent metrics. Return strict JSON with keys: synthesized_recommendation, alternatives (list), "
                     "dissent (string), assumptions (list), perspectives (list of {role, stance})."
                 ),
             },
@@ -207,12 +209,15 @@ async def _step_deliberate(state: BoardroomState) -> dict[str, Any]:
                 "role": "user",
                 "content": (
                     f"Context Profile: {json.dumps(profile)}\n"
+                    f"Brand Context: {(state.get('brand_context_md') or '')[:1000]}\n"
                     f"Research Findings: {json.dumps(state.get('research_findings', [])[:5])}\n"
+                    f"Past Lessons: {json.dumps(state.get('past_lessons', [])[:4])}\n"
                     f"Use Full Boardroom: {use_boardroom}"
                 ),
             },
         ],
         tier=ModelTier.REASONING if use_boardroom else ModelTier.FAST,
+        response_format={"type": "json_object"},
         spent_budget_usd=float(state.get("total_cost_usd") or 0.0),
         fallback_builder=_fallback_deliberation,
     )
@@ -237,100 +242,141 @@ async def _step_plan_and_brief(state: BoardroomState) -> dict[str, Any]:
     brand = profile.get("brand") or "Brand"
     objective = profile.get("objective") or "Growth campaign"
     geo = profile.get("geography") or "Target market"
+    constraints_text = " ".join(str(c).lower() for c in (profile.get("constraints") or []))
+    no_paid_ads = budget <= 0 or any(k in constraints_text for k in ("zero paid", "no paid", "zero ad"))
+    no_billboards = any(k in constraints_text for k in ("no outdoor", "no billboard"))
+    no_print = any(k in constraints_text for k in ("no print", "newspaper"))
+    no_broadcast = any(k in constraints_text for k in ("no tv", "no radio", "tv, radio"))
+    organic_only = no_paid_ads and (no_billboards or no_print or no_broadcast)
 
-    # Universal Digital (6) + Traditional (6) Channel Mix tailored to budget & geography
-    lean_budget = round(budget * 0.4 if budget > 0 else 15000, 0)
-    balanced_budget = round(budget if budget > 0 else 50000, 0)
-    scale_budget = round(budget * 2.0 if budget > 0 else 125000, 0)
+    if no_paid_ads:
+        lean_budget, balanced_budget, scale_budget = 0, 0, 0
+    else:
+        lean_budget = round(budget * 0.4, 0)
+        balanced_budget = round(budget, 0)
+        scale_budget = round(budget * 2.0, 0)
     high_budget = balanced_budget >= 100000
 
-    channel_plan = {
-        "evidence_label": EvidenceLabel.STRATEGIC_RECOMMENDATION.value,
-        "core_message": delib.get("synthesized_recommendation", objective),
-        "geography_focus": geo,
-        "digital_channels": [
-            {
-                "channel": "Social media marketing",
-                "priority": "primary",
-                "role": "Short-form video, creator storytelling & daily X/LinkedIn/IG engagement",
-                "kpis": ["Watch-time retention", "Engagement rate", "Profile clicks"],
-            },
-            {
-                "channel": "Search engine optimization (SEO)",
-                "priority": "primary",
-                "role": "Capture high-intent searchers & AI-search citations via llms.txt & schema",
-                "kpis": ["Organic clicks", "GEO readiness score", "Non-branded impressions"],
-            },
+    digital_channels = [
+        {
+            "channel": "Social media marketing",
+            "priority": "primary",
+            "role": "Organic short-form video, community storytelling & daily X/LinkedIn/IG engagement",
+            "kpis": ["Watch-time retention", "Engagement rate", "Profile clicks"],
+        },
+        {
+            "channel": "Search engine optimization (SEO)",
+            "priority": "primary",
+            "role": "Capture high-intent searchers & AI-search citations via llms.txt & schema",
+            "kpis": ["Organic clicks", "GEO readiness score", "Non-branded impressions"],
+        },
+        {
+            "channel": "Influencer marketing",
+            "priority": "secondary",
+            "role": "Organic creator partnerships & niche co-hosted teardowns for trust transfer",
+            "kpis": ["Referral signups", "Creator promo code redemptions"],
+        },
+        {
+            "channel": "Email marketing",
+            "priority": "primary",
+            "role": "Owned audience nurture, onboarding sequences & repeat activation",
+            "kpis": ["Open rate", "Click-through rate", "Conversion rate"],
+        },
+        {
+            "channel": "Content marketing and digital PR",
+            "priority": "primary",
+            "role": "Authority guides, interactive docs, community AMAs & technical benchmarks",
+            "kpis": ["Referring domains", "Branded search lift", "Qualified demos"],
+        },
+    ]
+    if not no_paid_ads:
+        digital_channels.insert(
+            2,
             {
                 "channel": "Paid advertising",
                 "priority": "secondary" if balanced_budget < 40000 else "primary",
                 "role": "Retargeting + high-intent search/social amplification with strict CPA caps",
                 "kpis": ["CPC", "CTR", "Cost per lead"],
             },
-            {
-                "channel": "Influencer marketing",
-                "priority": "secondary",
-                "role": "Creator partnerships & niche co-hosted teardowns for trust transfer",
-                "kpis": ["Referral signups", "Creator promo code redemptions"],
-            },
-            {
-                "channel": "Email marketing",
-                "priority": "primary",
-                "role": "Owned audience nurture, onboarding sequences & repeat activation",
-                "kpis": ["Open rate", "Click-through rate", "Conversion rate"],
-            },
-            {
-                "channel": "Content marketing and digital PR",
-                "priority": "primary",
-                "role": "Authority guides, podcasts, digital press notes & community AMAs",
-                "kpis": ["Referring domains", "Branded search lift", "Qualified demos"],
-            },
-        ],
-        "traditional_physical_channels": [
+        )
+
+    traditional_channels: list[dict[str, Any]] = []
+    if not no_print:
+        traditional_channels.append(
             {
                 "channel": "Newspaper and magazine advertising",
                 "priority": "secondary" if high_budget else "optional",
                 "role": f"Regional print credibility in {geo} with dedicated QR/promo tracking",
                 "measurement": "Print-specific UTM QR scans + coupon codes",
                 "execution_note": "Confirm publication reach & print lead times before booking.",
-            },
+            }
+        )
+    if not no_billboards:
+        traditional_channels.append(
             {
                 "channel": "Billboards and outdoor advertising",
                 "priority": "secondary" if high_budget else "optional",
                 "role": f"High-frequency commuter recall in high-density corridors of {geo}",
                 "measurement": "Geo-fenced branded search lift + short vanity URL/QR scans",
                 "execution_note": "Use max 6-word headline and high-contrast QR/shortlink.",
-            },
+            }
+        )
+    if not no_broadcast:
+        traditional_channels.append(
             {
                 "channel": "Television and radio advertising",
                 "priority": "optional" if not high_budget else "secondary",
                 "role": f"Regional drive-time radio spots or local cable awareness in {geo}",
                 "measurement": "Time-window spike in direct traffic & call/SMS/promo redemptions",
                 "execution_note": "Requires broadcast script approval and spot-schedule verification.",
-            },
-            {
-                "channel": "Events and exhibitions",
-                "priority": "primary",
-                "role": f"High-trust live demos, trade booths & community workshops in {geo}",
-                "measurement": "Booth QR scans + captured leads + post-event conversions",
-                "execution_note": "Requires venue/booth confirmation and pre-event digital RSVP.",
-            },
+            }
+        )
+    traditional_channels.append(
+        {
+            "channel": "Events and exhibitions",
+            "priority": "primary",
+            "role": f"High-trust live demos, workshops & community meetups in {geo}",
+            "measurement": "Event QR scans / RSVP signups + post-event conversions",
+            "execution_note": "Requires venue/session confirmation and pre-event digital RSVP.",
+        }
+    )
+    if not no_print:
+        traditional_channels.append(
             {
                 "channel": "Brochures, flyers and pamphlets",
                 "priority": "primary",
                 "role": "Tangible leave-behinds for retail counters, events & partner hubs",
                 "measurement": "Batch-coded UTM QR links (utm_medium=qr-code)",
                 "execution_note": "Human approval of print layout and mobile QR test required.",
-            },
+            }
+        )
+    if not organic_only:
+        traditional_channels.append(
             {
                 "channel": "Ground-level promotions and activations",
                 "priority": "primary",
                 "role": f"Campus/retail pop-ups, street demos & local ambassador sampling in {geo}",
                 "measurement": "Activation-specific promo codes + daily lead tally",
                 "execution_note": "Assign field coordinator and daily outcome logging.",
-            },
-        ],
-        "budget_scenarios": [
+            }
+        )
+
+    budget_scenarios = (
+        [
+            {
+                "scenario": "Zero-Cash Organic & Community Sprint",
+                "monthly_inr": 0,
+                "digital_share_percent": 90,
+                "traditional_share_percent": 10,
+                "allocations": {
+                    "organic_seo_geo_and_docs": 0,
+                    "developer_or_community_workshops": 0,
+                    "paid_media_spend": 0,
+                },
+            }
+        ]
+        if no_paid_ads
+        else [
             {
                 "scenario": "Lean (Organic + Owned + Local Print/Activations)",
                 "monthly_inr": lean_budget,
@@ -364,18 +410,53 @@ async def _step_plan_and_brief(state: BoardroomState) -> dict[str, Any]:
                     "ooh_print_radio_and_events": round(scale_budget * 0.45, 0),
                 },
             },
-        ],
+        ]
+    )
+
+    channel_plan = {
+        "evidence_label": EvidenceLabel.STRATEGIC_RECOMMENDATION.value,
+        "core_message": delib.get("synthesized_recommendation", objective),
+        "geography_focus": geo,
+        "digital_channels": digital_channels,
+        "traditional_physical_channels": traditional_channels,
+        "budget_scenarios": budget_scenarios,
         "measurement_framework": {
-            "digital": ["GA4 UTMs", "Google Search Console", "Paid ad CPL/CPA", "YouTube retention analytics"],
-            "offline": ["Unique QR / promo codes", "Event/POS lead capture", "Geo-lift / MMM calibration (Meridian/Robyn ready)"],
+            "digital": ["GA4 UTMs", "Google Search Console", "Organic conversion rate", "YouTube retention analytics"]
+            if no_paid_ads
+            else ["GA4 UTMs", "Google Search Console", "Paid ad CPL/CPA", "YouTube retention analytics"],
+            "offline": ["Workshop RSVP & attendance tracking", "Unique QR / promo codes"]
+            if no_print
+            else ["Unique QR / promo codes", "Event/POS lead capture", "Geo-lift / MMM calibration (Meridian/Robyn ready)"],
         },
         "timeline_weeks": [
-            {"week": 1, "focus": "Brand alignment, technical SEO/GEO fixes, research synthesis, creative & print brief approval"},
-            {"week": 2, "focus": "Flagship video, ad copy, radio/billboard briefs & QR landing page setup"},
-            {"week": 3, "focus": "Digital campaign launch (social/SEO/ads/email) + local events/flyers/ground activation"},
-            {"week": 4, "focus": "Performance Intelligence review comparing spend, clicks, leads, conversions & QR scans vs objectives"},
+            {"week": 1, "focus": "Brand alignment, technical SEO/GEO fixes, research synthesis & creative brief approval"},
+            {"week": 2, "focus": "Flagship content, community assets & workshop/activation prep"},
+            {"week": 3, "focus": "Organic digital launch (SEO/GEO/community/email) + live workshops/activations"},
+            {"week": 4, "focus": "Performance Intelligence review comparing leads & conversions vs objectives"},
         ],
     }
+
+    offline_brief = (
+        {
+            "brief_type": "Live Technical Workshop & Community Event Brief",
+            "channel_category": "traditional",
+            "platform": "events_workshops",
+            "title": f"{brand}: Live Workshop & Community Demo",
+            "hook": f"Hands-on walkthrough solving {objective[:70]}",
+            "deliverables": ["45-min live workshop agenda", "Interactive demo checklist", "Post-event follow-up email"],
+            "checklist": ["Confirm event date & RSVP page", "Test live demo flow", "Log attendees for Learning Loop"],
+        }
+        if no_print
+        else {
+            "brief_type": "Offline Event / QR Print Activation Brief",
+            "channel_category": "traditional",
+            "platform": "events_print_qr",
+            "title": f"{brand}: Local Activation & Tracked QR Collateral",
+            "hook": "Scan for exclusive checklist / pilot access",
+            "deliverables": ["A4/Standee print layout spec", "Unique UTM QR link (utm_medium=qr-code)", "Post-event follow-up email"],
+            "checklist": ["Human approval of print budget & vendor quote", "Test QR destination on mobile", "Log batch promo code for Learning Loop"],
+        }
+    )
 
     creative_briefs = [
         {
@@ -387,15 +468,7 @@ async def _step_plan_and_brief(state: BoardroomState) -> dict[str, Any]:
             "deliverables": ["1x 6-10 min YouTube video", "3x 45s Shorts/Reels", "1x X/LinkedIn summary thread"],
             "checklist": ["Verify cited stats against Knowledge Brain", "Add Schema VideoObject JSON-LD", "Attach GA4 UTM link in description"],
         },
-        {
-            "brief_type": "Offline Event / QR Print Activation Brief",
-            "channel_category": "traditional",
-            "platform": "events_print_qr",
-            "title": f"{brand}: Local Activation & Tracked QR Collateral",
-            "hook": "Scan for exclusive checklist / pilot access",
-            "deliverables": ["A4/Standee print layout spec", "Unique UTM QR link (utm_medium=qr-code)", "Post-event follow-up email"],
-            "checklist": ["Human approval of print budget & vendor quote", "Test QR destination on mobile", "Log batch promo code for Learning Loop"],
-        },
+        offline_brief,
         {
             "brief_type": "SEO / GEO Authority Article Brief",
             "channel_category": "digital",
@@ -472,10 +545,19 @@ async def _step_reviewer_agent(state: BoardroomState) -> dict[str, Any]:
         warnings.append(
             "No verified live citations attached; strategy relies on brief assumptions and requires human review."
         )
-    if not channel_plan.get("digital_channels") or not channel_plan.get("traditional_physical_channels"):
-        warnings.append("Channel plan missing digital or traditional channel coverage.")
+    if not channel_plan.get("digital_channels"):
+        warnings.append("Channel plan missing digital channel coverage.")
     if not briefs:
         warnings.append("No creative deliverables generated.")
+
+    constraints_list = [str(c) for c in (profile.get("constraints") or [])]
+    constraints_lower = " ".join(constraints_list).lower()
+    active_names = [
+        str(c.get("channel", "")).lower()
+        for c in (channel_plan.get("digital_channels", []) + channel_plan.get("traditional_physical_channels", []))
+    ]
+    if any(k in constraints_lower for k in ("zero paid", "no paid")) and any("paid" in n for n in active_names):
+        unsupported_claims.append("Channel plan included Paid advertising despite zero-paid-ads constraint.")
 
     core_msg = str(channel_plan.get("core_message") or "")
     if any(phrase in core_msg.lower() for phrase in ("guaranteed viral", "100% guaranteed")):
@@ -486,6 +568,8 @@ async def _step_reviewer_agent(state: BoardroomState) -> dict[str, Any]:
         "passed": len(unsupported_claims) == 0 and bool(briefs) and bool(channel_plan),
         "brand_alignment_checked": bool(state.get("brand_context_md") or profile.get("brand")),
         "completeness_ok": bool(delib.get("perspectives")) and len(briefs) >= 1,
+        "constraints_checked": constraints_list,
+        "constraints_respected": len(unsupported_claims) == 0,
         "verified_evidence_count": verified_count,
         "warnings": warnings,
         "unsupported_claims_flagged": unsupported_claims,
@@ -511,9 +595,14 @@ def build_boardroom_graph():
     return builder.compile()
 
 
-async def run_boardroom_workflow(compiled_graph: Any, initial_state: BoardroomState) -> BoardroomState:
+async def run_boardroom_workflow(
+    compiled_graph: Any,
+    initial_state: BoardroomState,
+    *,
+    config: dict[str, Any] | None = None,
+) -> BoardroomState:
     """Execute the full Signature Workflow with wall-clock timing."""
     start = time.perf_counter()
-    out = await compiled_graph.ainvoke(initial_state)
+    out = await compiled_graph.ainvoke(initial_state, config=config)
     out["total_latency_ms"] = round((time.perf_counter() - start) * 1000.0, 2)
     return out

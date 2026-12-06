@@ -116,7 +116,9 @@ async def generate_creative_kit(
                 "role": "system",
                 "content": (
                     "You are Project Brahmastra's Creative & Production Studio. Generate an omnichannel creative kit "
-                    "aligned strictly with the workspace's brand voice and design guide. Return strict JSON with keys: "
+                    "aligned strictly with the workspace's brand_voice (obeying every tone rule and forbidden-word "
+                    "constraint) and design_guide. Keep advertising_copy.headline punchy and <= 7 words, and keep "
+                    "billboard_brief.headline_max_6_words strictly <= 6 words. Return strict JSON with keys: "
                     "campaign_concepts, social_media_ideas, advertising_copy, video_script, radio_script, "
                     "billboard_brief, storyboard, moodboard, production_checklist."
                 ),
@@ -132,6 +134,7 @@ async def generate_creative_kit(
         ],
         tier=ModelTier.CREATIVE,
         max_tokens=1800,
+        response_format={"type": "json_object"},
         fallback_builder=_fallback_kit,
     )
 
@@ -209,9 +212,10 @@ async def adapt_concept_across_formats(
                 {
                     "role": "system",
                     "content": (
-                        "Adapt the given campaign concept into the requested marketing format while preserving "
-                        "the brand's voice and visual identity. Return strict JSON with keys: format, headline, "
-                        "body, cta, specs, checklist (list of strings)."
+                        "Adapt the given campaign concept into the requested marketing format while strictly obeying "
+                        "the brand_voice and visual identity. For billboard_brief or OOH formats, keep headline strictly "
+                        "<= 6 words and include a scannable QR/shortlink CTA. Return strict JSON with keys: format, "
+                        "headline, body, cta, specs, checklist (list of strings)."
                     ),
                 },
                 {
@@ -224,6 +228,7 @@ async def adapt_concept_across_formats(
                 },
             ],
             tier=ModelTier.CREATIVE,
+            response_format={"type": "json_object"},
             fallback_builder=_fallback_adaptation,
         )
 
