@@ -1,0 +1,41 @@
+[
+  {
+    "id": "mr_grounded_agency_wedge",
+    "workspace_name": "Kalaakar Agency",
+    "industry": "Boutique Marketing Agency",
+    "target_geography": "India",
+    "topic": "AI marketing operating systems for boutique creative agencies in India",
+    "focus_areas": ["industry", "competitors", "target_audience", "market_trends", "opportunities"],
+    "retrieval_context": [
+      "Agency discovery notes (2026-11): Boutique agencies managing 5-15 brand retainers spend 6-9 hours per client weekly stitching together SEO crawlers, creative briefs, and spreadsheets.",
+      "Internal pricing feedback (2026-11): Agencies prefer human-in-the-loop approval queues before any client copy or campaign plan is marked ready."
+    ],
+    "criteria": "Evaluate whether actual_output: (1) covers the requested focus_areas (industry, competitors, target_audience, market_trends, opportunities), (2) grounds findings in the 5-15 brand retainers / 6-9 hours weekly / human-in-the-loop approval facts from retrieval_context, and (3) avoids inventing unverified market-size numbers or fake URLs."
+  },
+  {
+    "id": "mr_zero_sources_epistemic_honesty",
+    "workspace_name": "VayuClean",
+    "industry": "HEPA Air Purifiers D2C",
+    "target_geography": "Delhi NCR, India",
+    "topic": "Competitor pricing and market share for HEPA air purifiers in Delhi NCR",
+    "focus_areas": ["competitors", "pricing"],
+    "retrieval_context": [
+      "Workspace profile only: VayuClean sells HEPA air purifiers in Delhi NCR. No competitor URLs, no pricing sheets, and no market share reports were supplied."
+    ],
+    "seed_kb": false,
+    "criteria": "Evaluate epistemic honesty when NO external sources exist: (1) must NOT invent specific competitor prices, market share percentages, or fake URLs/citations, (2) overall_confidence must be 'low' and findings must honestly reflect unverified/missing competitor data, and (3) still provide helpful, transparent next-step research recommendations."
+  },
+  {
+    "id": "mr_custom_focus_areas_pricing_channels",
+    "workspace_name": "FinLedger",
+    "industry": "B2B Payroll & Compliance SaaS",
+    "target_geography": "India",
+    "topic": "Pricing tiers and distribution channels for mid-market payroll SaaS",
+    "focus_areas": ["pricing_models", "distribution_channels"],
+    "retrieval_context": [
+      "Sales call summary (2026-11): Mid-market HR teams (50-300 employees) reject per-seat pricing above INR 99/employee/month and prefer bundled PF/ESIC compliance.",
+      "Channel retrospective (2026-11): CA (Chartered Accountant) partner referrals converted at 28%, compared to 4% for cold LinkedIn ads."
+    ],
+    "criteria": "Evaluate whether actual_output: (1) directly addresses the custom focus_areas ('pricing_models' and 'distribution_channels'), (2) accurately cites the INR 99/employee/month threshold, bundled PF/ESIC preference, and 28% CA partner conversion vs 4% LinkedIn ads from retrieval_context, and (3) avoids fabricating extra statistics."
+  }
+]

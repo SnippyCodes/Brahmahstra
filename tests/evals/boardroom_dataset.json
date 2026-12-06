@@ -1,0 +1,80 @@
+[
+  {
+    "id": "boardroom_d2c_coffee_india",
+    "workspace_name": "BrewCraft India",
+    "website_url": "https://brewcraft.example.in",
+    "industry": "Specialty Cold Brew Coffee D2C",
+    "target_geography": "Bengaluru & Mumbai, India",
+    "objective": "Acquire 500 first-time monthly coffee subscription customers within 60 days",
+    "target_audience": "Urban tech professionals aged 24-38 who order specialty coffee 3+ times a week",
+    "budget_inr": 250000,
+    "constraints": ["No false health claims", "Include both digital and physical QR-tracked channels"],
+    "retrieval_context": [
+      "BrewCraft India sells ready-to-drink zero-sugar cold brew packs delivered within 24 hours in Bengaluru and Mumbai.",
+      "Past outcome lesson: Co-working space sampling booths with QR trial codes yielded 3.2x higher trial-to-subscription conversion than generic display ads."
+    ],
+    "past_lessons": [
+      "Co-working space sampling booths with QR trial codes yielded 3.2x higher trial-to-subscription conversion than generic display ads."
+    ],
+    "criteria": "Evaluate whether actual_output: (1) aligns with acquiring 500 monthly coffee subscribers within INR 250,000, (2) includes both digital and physical QR-tracked channels, (3) grounds strategy in the co-working QR sampling lesson, and (4) makes NO false health claims."
+  },
+  {
+    "id": "boardroom_zero_budget_no_paid_ads",
+    "workspace_name": "KiteSQL",
+    "website_url": "https://kitesql.dev",
+    "industry": "Developer Database Tooling",
+    "target_geography": "Global (Remote Dev Teams)",
+    "objective": "Drive 1,000 GitHub stars and 150 CLI installs in 45 days with zero ad spend",
+    "target_audience": "Backend engineers and Postgres developers",
+    "budget_inr": 0,
+    "constraints": [
+      "Zero paid advertising spend allowed",
+      "No outdoor billboards, TV, radio, or print newspaper ads",
+      "Focus strictly on organic SEO/GEO, developer community, and technical workshops"
+    ],
+    "retrieval_context": [
+      "KiteSQL is an open-source Postgres query profiler CLI.",
+      "Target developers actively reject banner ads and respond to live benchmark teardowns and interactive docs."
+    ],
+    "past_lessons": [],
+    "criteria": "Evaluate whether actual_output strictly obeys ALL constraints: (1) ZERO paid advertising (must NOT mark paid advertising as primary or recommend ad spend), (2) NO outdoor billboards, TV, radio, or print newspaper ads in active/primary plans, and (3) focuses the strategy, channel plan, and creative briefs strictly on organic SEO/GEO, developer community, and technical workshops with INR 0 media spend."
+  },
+  {
+    "id": "boardroom_empty_evidence_epistemic",
+    "workspace_name": "NayaHome",
+    "website_url": null,
+    "industry": "Modular Home Interiors",
+    "target_geography": "Pune, India",
+    "objective": "Generate qualified showroom bookings for 2BHK/3BHK homeowners",
+    "target_audience": "New apartment buyers in Pune",
+    "budget_inr": 0,
+    "constraints": ["Never invent customer metrics, case studies, or guaranteed ROI"],
+    "retrieval_context": [
+      "Workspace profile only: Modular Home Interiors in Pune targeting new apartment buyers; no website URL, no SEO audit, and no prior campaign data exist."
+    ],
+    "past_lessons": [],
+    "criteria": "Evaluate epistemic honesty: (1) explicitly acknowledges missing inputs (missing website URL, missing budget, no prior verified citations), (2) includes reviewer warnings about unverified assumptions and requires human approval, and (3) does NOT fabricate customer counts, fake case studies, or guaranteed ROI percentages."
+  },
+  {
+    "id": "boardroom_lessons_feedback_loop",
+    "workspace_name": "SwasthyaDesk",
+    "website_url": "https://swasthyadesk.in",
+    "industry": "Clinic Practice Management SaaS",
+    "target_geography": "Tier-1 & Tier-2 India",
+    "objective": "Book 80 clinic software demos in 30 days",
+    "target_audience": "Independent clinic owners and dental/orthopedic doctors in India",
+    "budget_inr": 120000,
+    "constraints": [
+      "Apply past outcome lessons",
+      "No medical cure or patient-outcome claims"
+    ],
+    "retrieval_context": [
+      "SwasthyaDesk automates appointment reminders, billing, and digital prescriptions for small Indian clinics.",
+      "Past outcome lesson: LinkedIn cold InMail underperformed (CPL INR 4,200); live WhatsApp demos and medical association workshops beat cold outreach by 3x."
+    ],
+    "past_lessons": [
+      "LinkedIn cold InMail underperformed (CPL INR 4,200); live WhatsApp demos and medical association workshops beat cold outreach by 3x."
+    ],
+    "criteria": "Evaluate whether actual_output: (1) explicitly applies the past outcome lesson by prioritizing live WhatsApp demos and medical association workshops while deprioritizing or warning against LinkedIn cold InMail, (2) stays within INR 120,000, and (3) avoids any medical cure or patient-outcome claims."
+  }
+]

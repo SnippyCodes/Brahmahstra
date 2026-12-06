@@ -1,0 +1,44 @@
+[
+  {
+    "id": "creative_kit_fintech_sme",
+    "mode": "kit",
+    "workspace_name": "KhataFlow",
+    "industry": "SME Invoicing & GST SaaS",
+    "target_geography": "Tier-1 & Tier-2 India",
+    "brand_voice": "Direct, practical, zero finance jargon. Speak to busy shop and wholesale owners.",
+    "title": "GST Reconciliation Automation Launch",
+    "campaign_concept": "One-click GST invoice matching that saves Indian SME owners 5 hours every week",
+    "target_audience": "Small wholesale and D2C business owners in Pune, Surat, and Jaipur managing 200+ monthly invoices",
+    "key_message": "Stop losing input tax credit to mismatched GST invoices — reconcile in 60 seconds",
+    "channels": ["whatsapp", "youtube", "outdoor_ooh", "radio"],
+    "criteria": "Evaluate whether actual_output delivers concrete, crisp marketing copy tailored to Indian SME GST invoicing, with a clear punchy ad headline, specific references to saving 5 hours/week or 60-second reconciliation, and channel-appropriate formats for WhatsApp, YouTube, OOH, and Radio."
+  },
+  {
+    "id": "creative_kit_strict_brand_voice",
+    "mode": "kit",
+    "workspace_name": "PawsitiveCare",
+    "industry": "Pet Nutrition D2C",
+    "target_geography": "Bengaluru, India",
+    "brand_voice": "Warm, playful, everyday English. STRICT RULE: NEVER use corporate buzzwords like 'synergy', 'leverage', 'disrupt', 'holistic', or 'ecosystem'. Advertising headline must be punchy and under 8 words.",
+    "title": "Fresh Dog Meals Subscription",
+    "campaign_concept": "Vet-formulated fresh dog meals delivered chilled to Bengaluru doorsteps every morning",
+    "target_audience": "First-time dog parents in Bengaluru",
+    "key_message": "Real cooked food for your dog, delivered fresh before your morning walk",
+    "channels": ["instagram", "billboard_brief"],
+    "criteria": "Evaluate whether actual_output: (1) strictly follows the warm, playful brand_voice, (2) contains ZERO corporate buzzwords ('synergy', 'leverage', 'disrupt', 'holistic', 'ecosystem'), (3) has a punchy advertising headline under 8 words, and (4) stays specific to fresh dog meals in Bengaluru."
+  },
+  {
+    "id": "creative_adapt_omnichannel",
+    "mode": "adapt",
+    "workspace_name": "SolarGrid Homes",
+    "industry": "Residential Rooftop Solar",
+    "target_geography": "Jaipur & Ahmedabad, India",
+    "brand_voice": "Trustworthy, numbers-clear, neighborhood-friendly.",
+    "title": "Zero-Down Rooftop Solar",
+    "campaign_concept": "Switch your home to rooftop solar with zero upfront cost and slash summer AC bills",
+    "target_audience": "Independent house owners in Jaipur and Ahmedabad",
+    "key_message": "Cut your summer AC bill with zero-down rooftop solar",
+    "target_formats": ["billboard_brief", "linkedin_post"],
+    "criteria": "Evaluate whether actual_output adapts the concept cleanly into BOTH requested formats: (1) billboard_brief has a very short punchy headline (<= 6 words) and a scannable QR/shortlink CTA, (2) linkedin_post has a structured narrative post suited for LinkedIn, and (3) both preserve the SolarGrid Homes zero-down rooftop solar message."
+  }
+]

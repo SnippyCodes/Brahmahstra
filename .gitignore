@@ -52,3 +52,6 @@ infra/.venv/
 Thumbs.db
 .gstack/
 *.tmp
+.neon
+.deepeval/
+node_modules/

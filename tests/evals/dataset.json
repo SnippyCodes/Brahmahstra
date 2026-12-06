@@ -1,0 +1,60 @@
+{
+  "boardroom": [
+    {
+      "id": "boardroom_d2c_coffee_india",
+      "workspace_name": "BrewCraft India",
+      "website_url": "https://brewcraft.example.in",
+      "industry": "Specialty Cold Brew Coffee D2C",
+      "target_geography": "Bengaluru & Mumbai, India",
+      "objective": "Acquire 500 first-time monthly coffee subscription customers within 60 days",
+      "target_audience": "Urban tech professionals aged 24-38 who order specialty coffee 3+ times a week",
+      "budget_inr": 250000,
+      "constraints": ["No false health claims", "Include both digital and physical QR-tracked channels"],
+      "retrieval_context": [
+        "BrewCraft India sells ready-to-drink zero-sugar cold brew packs delivered within 24 hours in Bengaluru and Mumbai.",
+        "Past outcome lesson: Co-working space sampling booths with QR trial codes yielded 3.2x higher trial-to-subscription conversion than generic display ads."
+      ]
+    }
+  ],
+  "video_research": [
+    {
+      "id": "video_copilot_grounded_hooks",
+      "workspace_name": "DevPulse Studio",
+      "niche": "AI Developer Tools & SaaS Growth",
+      "platform": "youtube",
+      "audience": "Solo founders and indie software engineers",
+      "user_message": "Give me 3 YouTube video angles with retention hooks for launching an automated SEO/GEO audit tool, grounded only in our workspace notes.",
+      "retrieval_context": [
+        "DevPulse internal benchmark note: 78% of tested SaaS landing pages lacked llms.txt and Schema.org JSON-LD markup.",
+        "Customer interview excerpt: Solo founders abandon 20-page SEO PDFs and prefer a 3-item prioritized fix queue they can approve in 60 seconds."
+      ]
+    }
+  ],
+  "market_research": [
+    {
+      "id": "market_research_agency_wedge",
+      "workspace_name": "Kalaakar Agency",
+      "industry": "Boutique Marketing Agency",
+      "target_geography": "India",
+      "topic": "AI marketing operating systems for boutique creative agencies in India",
+      "focus_areas": ["industry", "competitors", "target_audience", "market_trends", "opportunities"],
+      "retrieval_context": [
+        "Agency discovery notes (2026-11): Boutique agencies managing 5-15 brand retainers spend 6-9 hours per client weekly stitching together SEO crawlers, creative briefs, and spreadsheets.",
+        "Internal pricing feedback (2026-11): Agencies prefer human-in-the-loop approval queues before any client copy or campaign plan is marked ready."
+      ]
+    }
+  ],
+  "creative_studio": [
+    {
+      "id": "creative_kit_fintech_sme",
+      "workspace_name": "KhataFlow",
+      "industry": "SME Invoicing & GST SaaS",
+      "target_geography": "Tier-1 & Tier-2 India",
+      "title": "GST Reconciliation Automation Launch",
+      "campaign_concept": "One-click GST invoice matching that saves Indian SME owners 5 hours every week",
+      "target_audience": "Small wholesale and D2C business owners in Pune, Surat, and Jaipur managing 200+ monthly invoices",
+      "key_message": "Stop losing input tax credit to mismatched GST invoices — reconcile in 60 seconds",
+      "channels": ["whatsapp", "youtube", "outdoor_ooh", "radio"]
+    }
+  ]
+}

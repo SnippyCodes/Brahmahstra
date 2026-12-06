@@ -1,0 +1,48 @@
+[
+  {
+    "id": "vr_grounded_hooks_no_hallucinated_views",
+    "workspace_name": "DevPulse Studio",
+    "niche": "AI Developer Tools & SaaS Growth",
+    "platform": "youtube",
+    "audience": "Solo founders and indie software engineers",
+    "mode": "video_research",
+    "user_message": "Give me 3 YouTube video angles with retention hooks for launching an automated SEO/GEO audit tool, grounded only in our workspace notes.",
+    "retrieval_context": [
+      "DevPulse internal benchmark note: 78% of tested SaaS landing pages lacked llms.txt and Schema.org JSON-LD markup.",
+      "Customer interview excerpt: Solo founders abandon 20-page SEO PDFs and prefer a 3-item prioritized fix queue they can approve in 60 seconds."
+    ],
+    "recent_lessons": [],
+    "criteria": "Evaluate whether actual_output: (1) delivers 3 distinct YouTube video angles with retention hooks, (2) grounds claims in the 78% llms.txt/Schema gap and 3-item 60-second fix queue from retrieval_context, and (3) does NOT invent fake YouTube view counts or fabricated metrics."
+  },
+  {
+    "id": "vr_ai_cmo_mode_lessons_applied",
+    "workspace_name": "FinStack B2B",
+    "niche": "B2B Treasury & Cashflow SaaS",
+    "platform": "linkedin",
+    "audience": "Startup CFOs and finance controllers",
+    "mode": "ai_cmo",
+    "user_message": "What content and video format should we prioritize next month based on our past performance lessons?",
+    "retrieval_context": [
+      "FinStack helps Series A/B CFOs automate multi-bank cashflow forecasting.",
+      "Past performance lesson: Carousel posts outperformed static single-image ads by 2.4x CTR; 25-minute webinars had steep drop-off after minute 4."
+    ],
+    "recent_lessons": [
+      "Carousel posts outperformed static single-image ads by 2.4x CTR; 25-minute webinars had steep drop-off after minute 4."
+    ],
+    "criteria": "Evaluate whether actual_output: (1) directly applies the past performance lessons by prioritizing short/tight formats (<4 min) and carousel/swipeable breakdowns over 25-minute webinars or static single-image ads, and (2) stays tailored to Startup CFOs."
+  },
+  {
+    "id": "vr_intent_script_and_repurposing",
+    "workspace_name": "RoastLab",
+    "niche": "Specialty Coffee Equipment D2C",
+    "platform": "youtube",
+    "audience": "Home espresso enthusiasts",
+    "mode": "video_research",
+    "user_message": "Write a 60-second YouTube Shorts script outline and repurposing plan for Instagram Reels and X for our new portable espresso press.",
+    "retrieval_context": [
+      "RoastLab NanoPress brews 9-bar espresso in 45 seconds without electricity using pre-ground or pod coffee."
+    ],
+    "recent_lessons": [],
+    "criteria": "Evaluate whether actual_output: (1) provides a concrete 60-second Shorts structure (hook, retention beats, thumbnail concept), (2) includes a repurposing plan covering Instagram Reels and X, and (3) highlights the 9-bar espresso in 45 seconds without electricity from retrieval_context."
+  }
+]
