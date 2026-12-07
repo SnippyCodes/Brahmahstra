@@ -2,16 +2,20 @@
 
 from pathlib import Path
 
+import httpx
 import pytest
+import respx
 
-from brahmastra.core.security import validate_public_http_url
-from brahmastra.services.seo_auditor import analyze_html_document
+from brahmastra.core.config import get_settings
+from brahmastra.core.security import RateLimitAndPayloadMiddleware, validate_public_http_url
+from brahmastra.services.seo_auditor import analyze_html_document, fetch_url
 from tests.conftest import open_test_client
 
 
 def test_ssrf_blocks_private_and_loopback_targets() -> None:
     for bad in (
         "http://127.0.0.1:8000",
+        "http://[::1]:8000",
         "http://localhost/admin",
         "http://169.254.169.254/latest/meta-data",
         "http://10.0.0.5/internal",
@@ -21,6 +25,56 @@ def test_ssrf_blocks_private_and_loopback_targets() -> None:
             validate_public_http_url(bad, allow_local=False)
 
     assert validate_public_http_url("example.com/blog", allow_local=False) == "https://example.com/blog"
+
+
+@respx.mock
+async def test_fetch_url_blocks_ssrf_redirect_and_caps_response_size() -> None:
+    respx.get("https://public.example.com/redir").mock(
+        return_value=httpx.Response(302, headers={"location": "http://169.254.169.254/latest/meta-data"})
+    )
+    with pytest.raises(ValueError, match="SSRF"):
+        await fetch_url("https://public.example.com/redir", allow_local=False)
+
+    huge_body = b"a" * (2 * 1024 * 1024 + 1024)
+    respx.get("https://public.example.com/huge").mock(
+        return_value=httpx.Response(200, content=huge_body, headers={"content-type": "text/html"})
+    )
+    page = await fetch_url("https://public.example.com/huge", allow_local=False)
+    assert page.status_code == 200
+    assert len(page.html.encode("utf-8")) == 2 * 1024 * 1024
+
+
+async def test_rate_limiter_uses_rightmost_xff_and_throttles_public_tools(
+    tmp_path: Path, monkeypatch
+) -> None:
+    assert (
+        RateLimitAndPayloadMiddleware._resolve_rate_limit_key(
+            {"client": ("10.0.0.1", 1234)},
+            {b"x-forwarded-for": b"1.1.1.1, 203.0.113.55"},
+        )
+        == "ip:203.0.113.55"
+    )
+
+    monkeypatch.setenv("TOOLS_RATE_LIMIT_PER_MINUTE", "2")
+    get_settings.cache_clear()
+    try:
+        async with open_test_client(tmp_path, name="tools_rl.db") as client:
+            for _ in range(2):
+                ok = await client.post(
+                    "/api/v1/tools/humanize",
+                    headers={"X-Forwarded-For": "9.9.9.9, 198.51.100.4"},
+                    json={"text": "Delve into seamless growth.", "tone": "casual"},
+                )
+                assert ok.status_code == 200
+            # Spoofing leftmost XFF must still share the rightmost proxy IP bucket and hit 429
+            blocked = await client.post(
+                "/api/v1/tools/humanize",
+                headers={"X-Forwarded-For": "8.8.8.8, 198.51.100.4"},
+                json={"text": "Delve into seamless growth.", "tone": "casual"},
+            )
+            assert blocked.status_code == 429
+    finally:
+        get_settings.cache_clear()
 
 
 def test_html_analyzer_flags_seo_technical_and_geo_gaps() -> None:

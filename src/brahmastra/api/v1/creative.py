@@ -103,6 +103,15 @@ async def adapt_concept_formats(
         campaign_concept=payload.campaign_concept,
         target_formats=payload.target_formats,
     )
+    await charge_workspace_credits(
+        db,
+        workspace=ws,
+        user_id=current_user.id,
+        action_type="creative_studio",
+        cost_usd=sum(a.cost_usd for a in assets),
+        model_used=assets[0].model_used if assets else "system",
+        metadata={"formats": payload.target_formats, "count": len(assets)},
+    )
     await record_audit_event(
         db,
         workspace_id=ws.id,

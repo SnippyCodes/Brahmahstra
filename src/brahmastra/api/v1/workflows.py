@@ -14,21 +14,16 @@ from brahmastra.api.deps import (
 from brahmastra.core.database import get_db
 from brahmastra.models.entities import (
     ActionQueueItem,
-    BrandDocument,
     Campaign,
-    MarketResearchReport,
-    SeoAudit,
     User,
 )
 from brahmastra.schemas.api import BoardroomRunRequest, CampaignOut
-from brahmastra.services.boardroom import BoardroomState, run_boardroom_workflow
+from brahmastra.services.boardroom import build_boardroom_state, run_boardroom_workflow
 from brahmastra.services.credits import (
     charge_workspace_credits,
     ensure_sufficient_credits,
     record_audit_event,
 )
-from brahmastra.services.knowledge_brain import search_knowledge_sources
-from brahmastra.services.learning_loop import get_workspace_learning_summary
 
 router = APIRouter(prefix="/workflows", tags=["AI Boardroom & Campaign Workflows"])
 
@@ -45,61 +40,16 @@ async def run_signature_workflow(
         payload.workspace_id, current_user, db, allowed_roles=("owner", "editor")
     )
     ensure_sufficient_credits(ws, "boardroom_campaign")
-
-    docs = (
-        await db.execute(select(BrandDocument).where(BrandDocument.workspace_id == ws.id))
-    ).scalars().all()
-    brand_md = "\n\n".join(f"### {d.title}\n{d.content_md[:500]}" for d in docs)
-
-    citations = await search_knowledge_sources(
-        db, workspace_id=ws.id, query=payload.objective, limit=5
-    )
-
-    latest_audit = (
-        await db.execute(
-            select(SeoAudit)
-            .where(SeoAudit.workspace_id == ws.id)
-            .order_by(SeoAudit.created_at.desc())
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    seo_summary = (
-        {
-            "target_url": latest_audit.target_url,
-            "seo_score": latest_audit.seo_score,
-            "geo_score": latest_audit.geo_score,
-            "technical_score": latest_audit.technical_score,
-        }
-        if latest_audit
-        else {}
-    )
-
-    learning = await get_workspace_learning_summary(db, ws.id)
-    latest_research = (
-        await db.execute(
-            select(MarketResearchReport)
-            .where(MarketResearchReport.workspace_id == ws.id)
-            .order_by(MarketResearchReport.created_at.desc())
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-
-    initial_state = BoardroomState(
-        workspace_name=ws.name,
-        website_url=ws.website_url,
-        industry=ws.industry,
-        target_geography=ws.target_geography,
-        objective=payload.objective.strip(),
-        target_audience=payload.target_audience.strip() or ws.brand_audience,
-        budget_inr=payload.budget_inr or float(ws.monthly_budget_inr or 0.0),
+    initial_state = await build_boardroom_state(
+        db,
+        workspace=ws,
+        objective=payload.objective,
+        target_audience=payload.target_audience,
+        budget_inr=payload.budget_inr,
         constraints=payload.constraints,
         use_boardroom=payload.use_boardroom,
-        brand_context_md=brand_md,
-        citations=[c.model_dump() for c in citations],
-        market_research_findings=latest_research.findings_json if latest_research else [],
-        latest_seo_summary=seo_summary,
-        past_lessons=learning["recent_lessons"],
     )
+    citations = initial_state.get("citations", [])
 
     out = await run_boardroom_workflow(graph, initial_state)
 
@@ -140,7 +90,7 @@ async def run_signature_workflow(
                 title=q_item["title"],
                 payload_json=q_item["payload"],
                 evidence_label=q_item["evidence_label"],
-                sources_json=[c.model_dump() for c in citations[:3]],
+                sources_json=citations[:3],
                 approval_status="pending_review",
             )
         )

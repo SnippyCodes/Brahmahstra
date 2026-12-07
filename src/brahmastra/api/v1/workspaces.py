@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from brahmastra.api.deps import (
+    ensure_user_organization,
     get_current_user,
     require_organization_access,
     require_workspace_access,
@@ -15,8 +16,6 @@ from brahmastra.api.deps import (
 from brahmastra.core.database import get_db, set_rls_org_context
 from brahmastra.models.entities import (
     BrandDocument,
-    Organization,
-    OrganizationMembership,
     User,
     Workspace,
     WorkspaceMember,
@@ -63,33 +62,7 @@ async def create_workspace(
         )
         org_id = org.id
     else:
-        # Derive or create caller's default organization from authenticated identity
-        existing_mem = (
-            await db.execute(
-                select(OrganizationMembership).where(
-                    OrganizationMembership.user_id == current_user.id
-                )
-            )
-        ).scalars().first()
-        if existing_mem is not None:
-            org_id = existing_mem.organization_id
-        else:
-            default_org = Organization(
-                owner_id=current_user.id,
-                name=f"{current_user.full_name}'s Organization",
-                slug=_slugify(f"{current_user.full_name}-org"),
-                plan_tier=payload.plan_tier,
-            )
-            db.add(default_org)
-            await db.flush()
-            db.add(
-                OrganizationMembership(
-                    organization_id=default_org.id,
-                    user_id=current_user.id,
-                    role="owner",
-                )
-            )
-            org_id = default_org.id
+        org_id = await ensure_user_organization(db, current_user, plan_tier=payload.plan_tier)
 
     await set_rls_org_context(db, org_id)
     ws = Workspace(

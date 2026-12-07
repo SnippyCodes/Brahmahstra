@@ -124,75 +124,111 @@ CREATE POLICY org_isolation_workspace_members ON workspace_members
         OR public.is_ws_in_current_org(workspace_id)
     );
 
--- Fast direct org_id isolation on tables storing organization_id
+CREATE OR REPLACE FUNCTION public.is_workspace_accessible(ws_id text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM workspaces w
+        WHERE w.id = ws_id
+          AND (
+              w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')
+              OR w.owner_id = NULLIF(current_setting('app.current_user_id', true), '')
+              OR EXISTS (
+                  SELECT 1 FROM workspace_members wm
+                  WHERE wm.workspace_id = w.id
+                    AND wm.user_id = NULLIF(current_setting('app.current_user_id', true), '')
+              )
+              OR EXISTS (
+                  SELECT 1 FROM organization_memberships om
+                  WHERE om.organization_id = w.organization_id
+                    AND om.user_id = NULLIF(current_setting('app.current_user_id', true), '')
+                    AND om.role IN ('owner', 'admin')
+              )
+          )
+    );
+$$;
+
+-- Fast direct org_id isolation with user-scoped fallback for single-ID lookups
 DROP POLICY IF EXISTS org_isolation_chunks ON knowledge_chunks;
 CREATE POLICY org_isolation_chunks ON knowledge_chunks
-    USING (organization_id = NULLIF(current_setting('app.current_org_id', true), ''));
+    USING (
+        organization_id = NULLIF(current_setting('app.current_org_id', true), '')
+        OR public.is_workspace_accessible(workspace_id)
+    );
 
 DROP POLICY IF EXISTS org_isolation_files ON file_objects;
 CREATE POLICY org_isolation_files ON file_objects
-    USING (organization_id = NULLIF(current_setting('app.current_org_id', true), ''));
+    USING (
+        organization_id = NULLIF(current_setting('app.current_org_id', true), '')
+        OR public.is_workspace_accessible(workspace_id)
+    );
 
 DROP POLICY IF EXISTS org_isolation_jobs ON background_jobs;
 CREATE POLICY org_isolation_jobs ON background_jobs
-    USING (organization_id = NULLIF(current_setting('app.current_org_id', true), ''));
+    USING (
+        organization_id = NULLIF(current_setting('app.current_org_id', true), '')
+        OR public.is_workspace_accessible(workspace_id)
+    );
 
--- Workspace-scoped tables isolated via parent workspace's organization_id
+-- Workspace-scoped tables isolated via active org or authorized user membership
 DROP POLICY IF EXISTS org_isolation_brand_documents ON brand_documents;
 CREATE POLICY org_isolation_brand_documents ON brand_documents
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_knowledge_sources ON knowledge_sources;
 CREATE POLICY org_isolation_knowledge_sources ON knowledge_sources
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_seo_audits ON seo_audits;
 CREATE POLICY org_isolation_seo_audits ON seo_audits
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_campaigns ON campaigns;
 CREATE POLICY org_isolation_campaigns ON campaigns
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_action_queue_items ON action_queue_items;
 CREATE POLICY org_isolation_action_queue_items ON action_queue_items
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_market_research_reports ON market_research_reports;
 CREATE POLICY org_isolation_market_research_reports ON market_research_reports
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_creative_assets ON creative_assets;
 CREATE POLICY org_isolation_creative_assets ON creative_assets
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_chat_sessions ON chat_sessions;
 CREATE POLICY org_isolation_chat_sessions ON chat_sessions
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_chat_messages ON chat_messages;
 CREATE POLICY org_isolation_chat_messages ON chat_messages
     USING (
         EXISTS (
             SELECT 1 FROM chat_sessions s
-            JOIN workspaces w ON w.id = s.workspace_id
             WHERE s.id = session_id
-              AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')
+              AND public.is_workspace_accessible(s.workspace_id)
         )
     );
 
 DROP POLICY IF EXISTS org_isolation_video_concepts ON video_concepts;
 CREATE POLICY org_isolation_video_concepts ON video_concepts
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_performance_outcomes ON performance_outcomes;
 CREATE POLICY org_isolation_performance_outcomes ON performance_outcomes
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_credit_transactions ON credit_transactions;
 CREATE POLICY org_isolation_credit_transactions ON credit_transactions
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));
 
 DROP POLICY IF EXISTS org_isolation_audit_logs ON audit_logs;
 CREATE POLICY org_isolation_audit_logs ON audit_logs
-    USING (EXISTS (SELECT 1 FROM workspaces w WHERE w.id = workspace_id AND w.organization_id = NULLIF(current_setting('app.current_org_id', true), '')));
+    USING (public.is_workspace_accessible(workspace_id));

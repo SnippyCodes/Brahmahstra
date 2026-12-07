@@ -1,6 +1,7 @@
 """Tests for AWS cloud architecture: Org RBAC, S3/local files, chunks, Reviewer Agent, SQS jobs & hardening."""
 
 import asyncio
+import os
 from pathlib import Path
 
 import pytest
@@ -186,7 +187,7 @@ async def test_security_and_scale_hardening(tmp_path: Path) -> None:
     assert key_user == "user:user-123"
     key_xff = RateLimitAndPayloadMiddleware._resolve_rate_limit_key(
         {"client": ("10.0.0.1", 1234)},
-        {b"x-forwarded-for": b"203.0.113.9, 10.0.0.1"},
+        {b"x-forwarded-for": b"10.0.0.1, 203.0.113.9"},
     )
     assert key_xff == "ip:203.0.113.9"
 
@@ -231,3 +232,119 @@ async def test_security_and_scale_hardening(tmp_path: Path) -> None:
         final_ws = (await sess.execute(select(Workspace).where(Workspace.id == ws_id))).scalar_one()
         assert final_ws.credit_balance == 5
     await engine.dispose()
+
+
+@pytest.mark.skipif(
+    not os.getenv("TEST_POSTGRES_URL"),
+    reason="Set TEST_POSTGRES_URL to a NOBYPASSRLS Postgres URL to verify RLS end-to-end",
+)
+async def test_postgres_rls_single_id_routes_mcp_and_sqs_worker() -> None:
+    """Verify single-ID routes, MCP tools, and SQS worker under live PostgreSQL FORCE RLS."""
+    pg_url = os.environ["TEST_POSTGRES_URL"]
+    from httpx import ASGITransport
+
+    from brahmastra.main import create_app
+    from brahmastra.services.jobs import execute_background_job
+
+    app = create_app(database_url=pg_url)
+    async with app.router.lifespan_context(app):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://127.0.0.1:8000") as client:
+            import uuid
+
+            suffix = uuid.uuid4().hex[:8]
+            owner_h = await _register(client, f"pg_owner_{suffix}@test.ai", "PG Owner")
+            other_h = await _register(client, f"pg_other_{suffix}@test.ai", "PG Other")
+
+            ws_res = await client.post(
+                "/api/v1/workspaces",
+                headers=owner_h,
+                json={"name": f"PG Brand {suffix}"},
+            )
+            assert ws_res.status_code == 201
+            ws_id = ws_res.json()["id"]
+            org_id = ws_res.json()["organization_id"]
+
+            # 1. Single-ID Campaign, ActionQueueItem, ChatSession, VideoConcept, BackgroundJob
+            camp = (
+                await client.post(
+                    "/api/v1/workflows/boardroom/run",
+                    headers=owner_h,
+                    json={
+                        "workspace_id": ws_id,
+                        "title": "PG RLS Test",
+                        "objective": "Verify RLS single-ID lookup works for owner",
+                        "use_boardroom": False,
+                    },
+                )
+            ).json()
+            assert (await client.get(f"/api/v1/workflows/campaign/{camp['id']}", headers=owner_h)).status_code == 200
+            assert (await client.get(f"/api/v1/workflows/campaign/{camp['id']}", headers=other_h)).status_code == 404
+
+            q_items = (await client.get(f"/api/v1/approvals/queue/{ws_id}", headers=owner_h)).json()
+            assert len(q_items) >= 1
+            item_id = q_items[0]["id"]
+            assert (
+                await client.post(
+                    f"/api/v1/approvals/queue/{item_id}/approve",
+                    headers=owner_h,
+                    json={"note": "ok"},
+                )
+            ).status_code == 200
+            assert (
+                await client.post(
+                    f"/api/v1/approvals/queue/{item_id}/approve",
+                    headers=other_h,
+                    json={"note": "hack"},
+                )
+            ).status_code == 404
+
+            sess = (
+                await client.post(
+                    "/api/v1/chat/sessions",
+                    headers=owner_h,
+                    json={"workspace_id": ws_id, "mode": "video_research", "title": "PG Chat"},
+                )
+            ).json()
+            assert (
+                await client.post(
+                    f"/api/v1/chat/sessions/{sess['id']}/messages",
+                    headers=owner_h,
+                    json={"message": "Short hook test", "run_youtube_lookup": False},
+                )
+            ).status_code == 200
+
+            # 2. MCP tool call with RLS
+            mcp_res = await client.post(
+                "/mcp/",
+                headers={**owner_h, "Accept": "application/json, text/event-stream"},
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 10,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "get_workspace_brand_context",
+                        "arguments": {"workspace_id": ws_id},
+                    },
+                },
+            )
+            assert mcp_res.status_code == 200
+            assert '"isError":false' in mcp_res.text.replace(" ", "") or '"isError":true' not in mcp_res.text.replace(" ", "")
+
+            # 3. BackgroundJob enqueue + SQS worker execution under Postgres RLS
+            job_res = await client.post(
+                "/api/v1/jobs/enqueue",
+                headers=owner_h,
+                json={"workspace_id": ws_id, "job_type": "market_research", "payload": {"topic": "pg rls"}},
+            )
+            assert job_res.status_code == 202
+            job_id = job_res.json()["id"]
+            assert (await client.get(f"/api/v1/jobs/{job_id}", headers=owner_h)).status_code == 200
+
+            executed = await execute_background_job(
+                job_id=job_id,
+                workspace_id=ws_id,
+                organization_id=org_id,
+                session_factory=app.state.session_factory,
+            )
+            assert executed is not None and executed.status == "completed"

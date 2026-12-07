@@ -21,7 +21,6 @@ from brahmastra.schemas.api import (
     OrganizationOut,
     WorkspaceOut,
 )
-from brahmastra.services.credits import record_audit_event
 
 router = APIRouter(prefix="/organizations", tags=["Organizations & Multi-Tenancy"])
 
@@ -122,15 +121,4 @@ async def list_organization_brands(
             .order_by(Workspace.created_at.desc())
         )
     ).scalars().all()
-    if rows:
-        await record_audit_event(
-            db,
-            workspace_id=rows[0].id,
-            actor_id=current_user.id,
-            event_type="organization_brands_listed",
-            resource_type="organization",
-            resource_id=org.id,
-            details={"brand_count": len(rows)},
-        )
-        await db.commit()
     return list(rows)

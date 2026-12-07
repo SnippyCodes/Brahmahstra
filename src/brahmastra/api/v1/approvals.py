@@ -134,7 +134,9 @@ async def execute_approved_item(
     item.approval_status = "executed"
     item.execution_result_json = {
         **item.execution_result_json,
-        "handoff_status": "dispatched_to_adapter",
+        "handoff_status": "handoff_brief_ready",
+        "mode": "handoff_brief",
+        "live_execution": False,
         "idempotency_key": item.idempotency_key,
         "executed_at": datetime.now(UTC).isoformat(),
         "adapter": item.platform,

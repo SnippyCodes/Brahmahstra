@@ -11,18 +11,21 @@ from typing import Any, TypedDict
 import httpx
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from brahmastra.core.config import get_settings
+from brahmastra.core.database import set_rls_org_context, set_rls_user_context
 from brahmastra.core.epistemic import EvidenceLabel
 from brahmastra.core.llm import ModelTier, model_router
 from brahmastra.models.entities import (
     BrandDocument,
+    ChatMessage,
     CreditTransaction,
     KnowledgeSource,
     PerformanceOutcome,
     Workspace,
 )
+from brahmastra.services.credits import charge_workspace_credits
 from brahmastra.services.knowledge_brain import ingest_text_source, search_knowledge_sources
 
 CURATED_VIDEO_FORMATS: list[dict[str, Any]] = [
@@ -190,6 +193,25 @@ class YouTubeResearchClient:
             url=None,
             metadata={"query": clean_query, "videos": videos, "quota_units": 100},
         )
+        ws_balance = int(
+            (
+                await db.execute(select(Workspace.credit_balance).where(Workspace.id == workspace_id))
+            ).scalar()
+            or 0
+        )
+        db.add(
+            CreditTransaction(
+                workspace_id=workspace_id,
+                user_id=None,
+                action_type="youtube_search_api",
+                credits_delta=0,
+                balance_after=ws_balance,
+                cost_usd=0.0,
+                model_used="youtube_data_api_v3",
+                metadata_json={"query": clean_query, "quota_units": 100},
+            )
+        )
+        await db.flush()
         return {
             "status": "live_fetched",
             "quota_used_today": used_today + 1,
@@ -431,6 +453,8 @@ async def _node_synthesize_creator_research(state: VideoResearchState) -> dict[s
         if not answer_md:
             raise ValueError("Empty answer_md")
     except Exception:
+        if not model_router.settings.should_fallback_on_llm_error:
+            raise
         parsed = json.loads(_deterministic_payload())
         answer_md = parsed["answer_md"]
 
@@ -533,10 +557,60 @@ async def run_video_research_turn(
 async def stream_video_research_events(
     compiled_graph: Any,
     state: VideoResearchState,
+    *,
+    session_factory: async_sessionmaker[AsyncSession] | None = None,
+    session_id: str | None = None,
+    workspace_id: str | None = None,
+    organization_id: str | None = None,
+    user_id: str | None = None,
+    action_type: str = "video_research_turn",
+    credits_charged: int = 0,
 ) -> AsyncIterator[str]:
-    """Yield SSE-formatted events for real-time streaming chat UX."""
+    """Yield SSE-formatted events, persisting the assistant message or refunding credits on error."""
     yield f"event: status\ndata: {json.dumps({'stage': 'researching_sources', 'citations_found': len(state.get('citations', []))})}\n\n"
-    result = await compiled_graph.ainvoke(state)
+    try:
+        result = await compiled_graph.ainvoke(state)
+    except Exception:
+        if session_factory is not None and workspace_id and credits_charged > 0:
+            async with session_factory() as err_db:
+                await set_rls_user_context(err_db, user_id)
+                await set_rls_org_context(err_db, organization_id)
+                ws = (
+                    await err_db.execute(select(Workspace).where(Workspace.id == workspace_id))
+                ).scalar_one_or_none()
+                if ws is not None:
+                    await charge_workspace_credits(
+                        err_db,
+                        workspace=ws,
+                        user_id=user_id,
+                        action_type=f"{action_type}_refund",
+                        credits=-credits_charged,
+                        model_used="system",
+                        metadata={"session_id": session_id, "reason": "stream_error"},
+                    )
+                    await err_db.commit()
+        raise
+
+    if session_factory is not None and session_id:
+        async with session_factory() as save_db:
+            await set_rls_user_context(save_db, user_id)
+            await set_rls_org_context(save_db, organization_id)
+            save_db.add(
+                ChatMessage(
+                    session_id=session_id,
+                    role="assistant",
+                    content=result.get("assistant_reply", ""),
+                    evidence_label=result.get("evidence_label", "Strategic recommendation"),
+                    citations_json=result.get("citations", []),
+                    structured_payload_json=result.get("structured_payload", {}),
+                    model_used=result.get("model_used", "deterministic-local-synthesizer"),
+                    cost_usd=float(result.get("cost_usd") or 0.0),
+                    latency_ms=float(result.get("latency_ms") or 0.0),
+                    credits_charged=credits_charged,
+                )
+            )
+            await save_db.commit()
+
     yield f"event: citations\ndata: {json.dumps({'citations': result.get('citations', [])})}\n\n"
 
     reply = result.get("assistant_reply", "")

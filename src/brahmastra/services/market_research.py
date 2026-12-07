@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from datetime import UTC, datetime
@@ -13,8 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from brahmastra.core.epistemic import EvidenceLabel
 from brahmastra.core.llm import ModelTier, model_router
 from brahmastra.models.entities import BrandDocument, MarketResearchReport, Workspace
-from brahmastra.services.knowledge_brain import ingest_url_source, search_knowledge_sources
+from brahmastra.services.knowledge_brain import (
+    extract_clean_text_from_html,
+    ingest_text_source,
+    search_knowledge_sources,
+)
 from brahmastra.services.onboarding import upsert_brand_document
+from brahmastra.services.seo_auditor import fetch_url
 from brahmastra.services.video_research import youtube_client
 
 
@@ -48,28 +54,47 @@ async def run_live_market_research(
     fetch_errors: list[str] = []
     now_iso = datetime.now(UTC).isoformat()
 
-    for url in urls_to_fetch:
+    async def _fetch_one(target_url: str) -> tuple[str, Any]:
         try:
-            src, _ = await ingest_url_source(
-                db,
-                workspace_id=workspace.id,
-                url=url,
-                source_type="competitor_page",
-                allow_local=allow_local,
-            )
-            ingested_urls.append(src.url or url)
-            references.append(
-                {
-                    "title": src.title,
-                    "url": src.url or url,
-                    "source_date": src.fetched_at.isoformat(),
-                    "source_type": "live_competitor_crawl",
-                    "excerpt": src.content[:280],
-                    "confidence_score": 0.9,
-                }
-            )
+            page = await fetch_url(target_url, allow_local=allow_local)
+            return target_url, page
         except ValueError as exc:
-            fetch_errors.append(f"{url}: {exc}")
+            return target_url, exc
+
+    fetched_pages = await asyncio.gather(*(_fetch_one(u) for u in urls_to_fetch))
+    for url, page_or_err in fetched_pages:
+        if isinstance(page_or_err, ValueError):
+            fetch_errors.append(f"{url}: {page_or_err}")
+            continue
+        if page_or_err.error or page_or_err.status_code == 0 or page_or_err.status_code >= 400:
+            fetch_errors.append(
+                f"{url}: Unable to ingest '{url}': HTTP {page_or_err.status_code} ({page_or_err.error or 'fetch failed'})"
+            )
+            continue
+        page_title, body = extract_clean_text_from_html(page_or_err.html)
+        if not body:
+            fetch_errors.append(f"{url}: No extractable text content found at '{page_or_err.url}'")
+            continue
+        src, _ = await ingest_text_source(
+            db,
+            workspace_id=workspace.id,
+            title=page_title or page_or_err.url,
+            content=body[:40000],
+            source_type="competitor_page",
+            url=page_or_err.url,
+            metadata={"http_status": page_or_err.status_code, "ttfb_ms": page_or_err.ttfb_ms},
+        )
+        ingested_urls.append(src.url or url)
+        references.append(
+            {
+                "title": src.title,
+                "url": src.url or url,
+                "source_date": src.fetched_at.isoformat(),
+                "source_type": "live_competitor_crawl",
+                "excerpt": src.content[:280],
+                "confidence_score": 0.9,
+            }
+        )
 
     # Query workspace Knowledge Brain (now enriched with any newly crawled competitor pages)
     citations = await search_knowledge_sources(
@@ -266,6 +291,8 @@ async def run_live_market_research(
         if not findings_list:
             raise ValueError("Empty findings")
     except Exception:
+        if not model_router.settings.should_fallback_on_llm_error:
+            raise
         parsed = json.loads(_fallback_findings())
         findings_list = parsed["findings"]
         opportunities_list = parsed["opportunities"]

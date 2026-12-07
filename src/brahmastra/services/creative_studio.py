@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from sqlalchemy import select
@@ -143,6 +144,8 @@ async def generate_creative_kit(
         if not isinstance(kit, dict) or "production_checklist" not in kit:
             raise ValueError("Incomplete kit JSON")
     except Exception:
+        if not model_router.settings.should_fallback_on_llm_error:
+            raise
         kit = json.loads(_fallback_kit())
 
     asset = CreativeAsset(
@@ -178,11 +181,14 @@ async def adapt_concept_across_formats(
     campaign_concept: str,
     target_formats: list[str],
 ) -> list[CreativeAsset]:
-    """Adapt a single campaign concept into multiple digital & traditional formats with unified brand identity."""
+    """Adapt a single campaign concept into multiple digital & traditional formats concurrently."""
     identity = await _load_brand_identity(db, workspace)
-    created_assets: list[CreativeAsset] = []
+    sem = asyncio.Semaphore(4)
+    spent_usd = 0.0
+    budget_lock = asyncio.Lock()
 
-    for fmt in target_formats:
+    async def _adapt_one(fmt: str) -> CreativeAsset:
+        nonlocal spent_usd
         clean_fmt = fmt.strip().lower()
         channel_cat = "traditional" if clean_fmt in TRADITIONAL_FORMATS else "digital"
 
@@ -207,39 +213,47 @@ async def adapt_concept_across_formats(
                 }
             )
 
-        resp = await model_router.complete(
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "Adapt the given campaign concept into the requested marketing format while strictly obeying "
-                        "the brand_voice and visual identity. For billboard_brief or OOH formats, keep headline strictly "
-                        "<= 6 words and include a scannable QR/shortlink CTA. Return strict JSON with keys: format, "
-                        "headline, body, cta, specs, checklist (list of strings)."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": (
-                        f"Brand Identity: {json.dumps(identity)}\n"
-                        f"Target Format: {clean_fmt} ({channel_cat})\n"
-                        f"Concept: {campaign_concept}"
-                    ),
-                },
-            ],
-            tier=ModelTier.CREATIVE,
-            response_format={"type": "json_object"},
-            fallback_builder=_fallback_adaptation,
-        )
+        async with sem:
+            async with budget_lock:
+                current_spent = spent_usd
+            resp = await model_router.complete(
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Adapt the given campaign concept into the requested marketing format while strictly obeying "
+                            "the brand_voice and visual identity. For billboard_brief or OOH formats, keep headline strictly "
+                            "<= 6 words and include a scannable QR/shortlink CTA. Return strict JSON with keys: format, "
+                            "headline, body, cta, specs, checklist (list of strings)."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Brand Identity: {json.dumps(identity)}\n"
+                            f"Target Format: {clean_fmt} ({channel_cat})\n"
+                            f"Concept: {campaign_concept}"
+                        ),
+                    },
+                ],
+                tier=ModelTier.CREATIVE,
+                response_format={"type": "json_object"},
+                spent_budget_usd=current_spent,
+                fallback_builder=_fallback_adaptation,
+            )
+            async with budget_lock:
+                spent_usd += resp.cost_usd
 
         try:
             adapted = json.loads(resp.content)
             if not isinstance(adapted, dict):
                 raise ValueError("Bad adaptation JSON")
         except Exception:
+            if not model_router.settings.should_fallback_on_llm_error:
+                raise
             adapted = json.loads(_fallback_adaptation())
 
-        asset = CreativeAsset(
+        return CreativeAsset(
             workspace_id=workspace.id,
             parent_asset_id=source_asset_id,
             asset_type="adapted_deliverable",
@@ -254,8 +268,8 @@ async def adapt_concept_across_formats(
             model_used=resp.model,
             cost_usd=resp.cost_usd,
         )
-        db.add(asset)
-        created_assets.append(asset)
 
+    created_assets = list(await asyncio.gather(*(_adapt_one(fmt) for fmt in target_formats)))
+    db.add_all(created_assets)
     await db.flush()
     return created_assets

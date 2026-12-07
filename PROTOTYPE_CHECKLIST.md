@@ -1,7 +1,7 @@
 # Project Brahmastra — Six Core Prototype Features & Okara Alignment Checklist
 
-> **Last Updated:** December 5, 2026  
-> **Verification Command:** `uv run pytest -v` (`12 passed`) & `uv run ruff check src tests infra` (`All checks passed!`)  
+> **Last Updated:** December 7, 2026  
+> **Verification Command:** `uv run pytest -v` (`18 passed, 18 skipped` offline; Neon `test` `NOBYPASSRLS` passed) & `uv run ruff check src tests infra alembic` (`All checks passed!`)  
 > **Benchmark Reference:** [Comp.md](./Comp.md) (Okara AI Audit) & [BACKEND_CHECKLIST.md](./BACKEND_CHECKLIST.md)
 
 ---
@@ -65,14 +65,13 @@
 
 ## 3. AWS Small-Scale Backend Deployment Checklist
 
-### Code & IaC Readiness (Completed & Tested)
-- [x] PostgreSQL `asyncpg` driver & connection pooling wired in `src/brahmastra/core/database.py`.
+### Code, Database & IaC Readiness (Completed & Verified)
+- [x] PostgreSQL `asyncpg` driver, Neon URL normalization, Alembic migrations (`0001_initial` + `0002_scope_job_idempotency`), 20-table `FORCE ROW LEVEL SECURITY` (`infra/sql/rls_policies.sql`), and restricted `NOBYPASSRLS` role (`brahmastra_app`) applied & verified on Neon `production` (`br-billowing-dust-biih8yzn`).
 - [x] Amazon Bedrock Converse API (`bedrock-runtime`, explicit `maxTokens`, adaptive retry) wired in `src/brahmastra/core/aws.py`, `src/brahmastra/core/llm.py`, and `.env.example` (`USE_AWS_BEDROCK=true`, `AWS_REGION`).
-- [x] Amazon S3 encrypted artifact store (`ServerSideEncryption="AES256"`) and SQS async dispatcher wired in `src/brahmastra/core/aws.py`, `onboarding.py`, and `creative_studio.py`.
-- [x] AWS Lambda unified entrypoint (`src/brahmastra/lambda_handler.py` via Mangum + SQS batch-failure handler), container builds (`Dockerfile`, `Dockerfile.lambda`), and AWS CDK Python stack (`infra/app.py`, `infra/stacks/brahmastra_stack.py`).
-- [x] Pure-ASGI request telemetry & SSRF URL guardrails in `src/brahmastra/core/security.py`, unit-tested in `tests/test_aws_adapters.py`.
+- [x] Amazon S3 encrypted artifact store (`ServerSideEncryption="AES256"`) and SQS async dispatcher wired in `src/brahmastra/core/aws.py`, `onboarding.py`, `creative_studio.py`, and `jobs.py`.
+- [x] AWS Lambda unified entrypoint (`src/brahmastra/lambda_handler.py` via Mangum + SQS batch-failure handler), container builds (`Dockerfile`, `Dockerfile.lambda`), and AWS CDK Python stack (`infra/app.py`, `infra/stacks/brahmastra_stack.py` with `DatabaseUrl`, `BrahmastraBillingSecret`, `CORS_ORIGINS`, `MCP_ALLOWED_HOSTS`, and CloudWatch DLQ/error alarms).
+- [x] Pure-ASGI structured JSON access logs, SSRF per-hop redirect + IPv6 validation, rightmost `X-Forwarded-For` + `/tools/*` throttling, billing-secret top-up guard, and deterministic Demo Mode reset (`POST /api/v1/demo/reset`).
 
-### Infrastructure Provisioning (Next Steps on Your AWS Account)
-- [ ] Bootstrap CDK (`cdk bootstrap aws://$ACCOUNT/$REGION`) and deploy `infra/` (`cdk synth` -> `cdk diff` -> `cdk deploy`).
-- [ ] Provision **Amazon Aurora DSQL** (zero-idle-cost serverless SQL) or **Amazon Aurora PostgreSQL (serverless)** (if `pgvector` is required) and set `DATABASE_URL` in Lambda / Secrets Manager.
-- [ ] Enable **Amazon Bedrock** cross-region inference model access in your target region and set **AWS Budgets** billing alerts (e.g., `$20-$50/mo`).
+### Infrastructure Provisioning (Remaining AWS Steps)
+- [ ] On a host/CI runner with Docker + AWS CDK CLI installed: bootstrap CDK (`cdk bootstrap aws://$ACCOUNT/$REGION`) and deploy `infra/` (`cdk synth` -> `cdk deploy --parameters DatabaseUrl=...` using `.env.production.local`).
+- [ ] Verify live **Amazon Bedrock** inference & `tests/evals/test_video_research_eval.py` once AWS Support lifts the account-level Bedrock restriction, and set **AWS Budgets** billing alerts (e.g., `$20-$50/mo`).

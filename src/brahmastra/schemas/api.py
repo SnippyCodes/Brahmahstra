@@ -545,7 +545,7 @@ class BackgroundJobEnqueueRequest(BaseModel):
     workspace_id: str
     job_type: str = Field(
         ...,
-        pattern="^(ingest_url|market_research|boardroom_campaign|creative_kit)$",
+        pattern="^(ingest_url|onboard_url|market_research|boardroom_campaign|creative_kit|creative_adapt)$",
     )
     payload: dict[str, Any] = Field(default_factory=dict)
     idempotency_key: str | None = None

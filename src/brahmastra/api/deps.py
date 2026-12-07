@@ -1,5 +1,7 @@
 """FastAPI dependencies for authentication, organization/brand tenant isolation, and compiled graphs."""
 
+import re
+import uuid
 from typing import Any
 
 from fastapi import Depends, HTTPException, Request, status
@@ -163,3 +165,37 @@ def get_video_research_graph(request: Request) -> Any:
 def get_boardroom_graph(request: Request) -> Any:
     """Retrieve the startup-compiled LangGraph 7-step AI Boardroom workflow."""
     return request.app.state.boardroom_graph
+
+
+async def ensure_user_organization(
+    db: AsyncSession,
+    user: User,
+    *,
+    plan_tier: str = "free",
+) -> str:
+    """Return the caller's existing organization_id or create a default personal/agency org."""
+    existing_mem = (
+        await db.execute(
+            select(OrganizationMembership).where(OrganizationMembership.user_id == user.id)
+        )
+    ).scalars().first()
+    if existing_mem is not None:
+        return existing_mem.organization_id
+
+    base = re.sub(r"[^a-z0-9]+", "-", f"{user.full_name}-org".lower()).strip("-") or "org"
+    default_org = Organization(
+        owner_id=user.id,
+        name=f"{user.full_name}'s Organization",
+        slug=f"{base[:48]}-{uuid.uuid4().hex[:6]}",
+        plan_tier=plan_tier,
+    )
+    db.add(default_org)
+    await db.flush()
+    db.add(
+        OrganizationMembership(
+            organization_id=default_org.id,
+            user_id=user.id,
+            role="owner",
+        )
+    )
+    return default_org.id

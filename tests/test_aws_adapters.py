@@ -223,3 +223,151 @@ async def test_production_llm_surfaces_errors_and_preflight_credits_fail_fast() 
     with pytest.raises(HTTPException) as exc_info:
         ensure_sufficient_credits(low_ws, "boardroom_campaign")
     assert exc_info.value.status_code == 402
+
+
+async def test_billing_secret_stream_charge_youtube_quota_and_job_idempotency(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import httpx
+    import respx
+
+    from brahmastra.core.config import get_settings
+    from brahmastra.core.database import create_engine_and_sessionmaker, init_db
+    from brahmastra.models.entities import User, Workspace
+    from brahmastra.services.video_research import youtube_client
+    from tests.conftest import open_test_client
+
+    async def _reg(client, email: str, name: str) -> dict[str, str]:
+        resp = await client.post(
+            "/api/v1/auth/register",
+            json={"email": email, "full_name": name, "password": "StrongPassword123!"},
+        )
+        assert resp.status_code == 201
+        return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+
+    monkeypatch.setenv("BILLING_WEBHOOK_SECRET", "super-billing-secret-123")
+    get_settings.cache_clear()
+    try:
+        async with open_test_client(tmp_path, name="hardening_flows.db") as client:
+            h1 = await _reg(client, "one@agency.ai", "Owner One")
+            h2 = await _reg(client, "two@agency.ai", "Owner Two")
+
+            ws1 = (
+                await client.post("/api/v1/workspaces", headers=h1, json={"name": "Brand One"})
+            ).json()["id"]
+            ws2 = (
+                await client.post("/api/v1/workspaces", headers=h2, json={"name": "Brand Two"})
+            ).json()["id"]
+
+            bad_topup = await client.post(
+                f"/api/v1/telemetry/credits/{ws1}/topup",
+                headers=h1,
+                json={"pack": "starter"},
+            )
+            assert bad_topup.status_code == 403
+            ok_topup = await client.post(
+                f"/api/v1/telemetry/credits/{ws1}/topup",
+                headers={**h1, "X-Billing-Secret": "super-billing-secret-123"},
+                json={"pack": "starter"},
+            )
+            assert ok_topup.status_code == 200
+            assert ok_topup.json()["credit_balance"] == 2860
+
+            sess = (
+                await client.post(
+                    "/api/v1/chat/sessions",
+                    headers=h1,
+                    json={"workspace_id": ws1, "mode": "video_research", "title": "Stream Test"},
+                )
+            ).json()
+            stream_res = await client.post(
+                f"/api/v1/chat/sessions/{sess['id']}/stream",
+                headers=h1,
+                json={"message": "Hook ideas for developer tutorials", "run_youtube_lookup": False},
+            )
+            assert stream_res.status_code == 200
+            assert "event: complete" in stream_res.text
+
+            msgs = (
+                await client.get(f"/api/v1/chat/sessions/{sess['id']}/messages", headers=h1)
+            ).json()
+            assert [m["role"] for m in msgs] == ["user", "assistant"]
+            ws1_after_stream = (await client.get(f"/api/v1/workspaces/{ws1}", headers=h1)).json()
+            assert ws1_after_stream["credit_balance"] == 2858
+
+            adapt_res = await client.post(
+                "/api/v1/creative/adapt",
+                headers=h1,
+                json={
+                    "workspace_id": ws1,
+                    "title": "Launch Concept",
+                    "campaign_concept": "One workspace for digital and print campaigns",
+                    "target_formats": ["social_post", "billboard_brief"],
+                },
+            )
+            assert adapt_res.status_code == 201
+            ws1_after_adapt = (await client.get(f"/api/v1/workspaces/{ws1}", headers=h1)).json()
+            assert ws1_after_adapt["credit_balance"] == 2848
+
+            j1 = await client.post(
+                "/api/v1/jobs/enqueue",
+                headers=h1,
+                json={"workspace_id": ws1, "job_type": "market_research", "idempotency_key": "shared-k"},
+            )
+            j2 = await client.post(
+                "/api/v1/jobs/enqueue",
+                headers=h2,
+                json={"workspace_id": ws2, "job_type": "market_research", "idempotency_key": "shared-k"},
+            )
+            assert j1.status_code == 202 and j2.status_code == 202
+            assert j1.json()["id"] != j2.json()["id"]
+    finally:
+        get_settings.cache_clear()
+
+    monkeypatch.setenv("YOUTUBE_API_KEY", "yt-test-key")
+    monkeypatch.setenv("YOUTUBE_DAILY_SEARCH_QUOTA", "1")
+    get_settings.cache_clear()
+    try:
+        eng, sf = create_engine_and_sessionmaker(
+            database_url=f"sqlite+aiosqlite:///{(tmp_path / 'yt_quota.db').as_posix()}"
+        )
+        await init_db(eng)
+        async with sf() as db:
+            u = User(email="yt@test.com", full_name="YT", hashed_password="h")
+            db.add(u)
+            await db.flush()
+            ws = Workspace(owner_id=u.id, name="YT WS", slug="yt-ws")
+            db.add(ws)
+            await db.commit()
+
+            with respx.mock:
+                respx.get(youtube_client.SEARCH_URL).mock(
+                    return_value=httpx.Response(
+                        200,
+                        json={
+                            "items": [
+                                {
+                                    "id": {"videoId": "abc123"},
+                                    "snippet": {
+                                        "title": "Test Video",
+                                        "channelTitle": "Chan",
+                                        "publishedAt": "2026-12-01T00:00:00Z",
+                                        "description": "Desc",
+                                    },
+                                }
+                            ]
+                        },
+                    )
+                )
+                first = await youtube_client.search_videos_with_quota_guard(
+                    db, workspace_id=ws.id, query="topic one"
+                )
+                assert first["status"] == "live_fetched"
+                assert first["quota_used_today"] == 1
+                second = await youtube_client.search_videos_with_quota_guard(
+                    db, workspace_id=ws.id, query="topic two"
+                )
+                assert second["status"] == "quota_exhausted"
+        await eng.dispose()
+    finally:
+        get_settings.cache_clear()

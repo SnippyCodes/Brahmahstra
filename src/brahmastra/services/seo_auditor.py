@@ -19,7 +19,10 @@ from bs4 import BeautifulSoup
 
 from brahmastra.core.config import get_settings
 from brahmastra.core.llm import ModelTier, model_router
-from brahmastra.core.security import validate_public_http_url
+from brahmastra.core.security import validate_public_http_url_async
+
+_MAX_FETCH_BYTES = 2 * 1024 * 1024  # 2 MB safety cap per crawled page
+_MAX_REDIRECTS = 3
 
 AI_CRAWLER_AGENTS = ("GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "OAI-SearchBot")
 
@@ -88,8 +91,8 @@ def _normalize_ga4_slug(value: str) -> str:
 
 
 async def fetch_url(url: str, *, allow_local: bool | None = None) -> FetchedPage:
-    """Fetch a public HTTP(S) URL safely with SSRF checks and latency timing."""
-    normalized = validate_public_http_url(url, allow_local=allow_local)
+    """Fetch a public HTTP(S) URL safely with per-hop SSRF validation, byte cap, and latency timing."""
+    current_url = await validate_public_http_url_async(url, allow_local=allow_local)
     settings = get_settings()
     headers = {
         "User-Agent": "ProjectBrahmastraBot/0.1 (+https://brahmastra.local/audit)",
@@ -99,22 +102,48 @@ async def fetch_url(url: str, *, allow_local: bool | None = None) -> FetchedPage
     try:
         async with httpx.AsyncClient(
             timeout=settings.crawler_timeout_seconds,
-            follow_redirects=True,
+            follow_redirects=False,
             headers=headers,
         ) as client:
-            resp = await client.get(normalized)
-            elapsed_ms = (time.perf_counter() - start) * 1000.0
-            return FetchedPage(
-                url=str(resp.url),
-                status_code=resp.status_code,
-                html=resp.text,
-                ttfb_ms=round(elapsed_ms, 2),
-                headers={k.lower(): v for k, v in resp.headers.items()},
-            )
+            for _ in range(_MAX_REDIRECTS + 1):
+                async with client.stream("GET", current_url) as resp:
+                    if resp.is_redirect:
+                        location = resp.headers.get("location")
+                        if not location:
+                            break
+                        next_url = urljoin(str(resp.url), location)
+                        current_url = await validate_public_http_url_async(
+                            next_url, allow_local=allow_local
+                        )
+                        continue
+
+                    chunks: list[bytes] = []
+                    total_bytes = 0
+                    async for chunk in resp.aiter_bytes():
+                        total_bytes += len(chunk)
+                        if total_bytes > _MAX_FETCH_BYTES:
+                            chunks.append(chunk[: _MAX_FETCH_BYTES - (total_bytes - len(chunk))])
+                            break
+                        chunks.append(chunk)
+
+                    elapsed_ms = (time.perf_counter() - start) * 1000.0
+                    encoding = resp.encoding or "utf-8"
+                    html_text = b"".join(chunks).decode(encoding, errors="replace")
+                    return FetchedPage(
+                        url=str(resp.url),
+                        status_code=resp.status_code,
+                        html=html_text,
+                        ttfb_ms=round(elapsed_ms, 2),
+                        headers={k.lower(): v for k, v in resp.headers.items()},
+                    )
+
+            raise ValueError(f"Exceeded {_MAX_REDIRECTS} HTTP redirects")
+    except ValueError:
+        raise
     except Exception as exc:
         elapsed_ms = (time.perf_counter() - start) * 1000.0
         return FetchedPage(
-            url=normalized,
+            url=current_url,
             status_code=0,
             html="",
             ttfb_ms=round(elapsed_ms, 2),
@@ -415,7 +444,7 @@ def analyze_html_document(
 
 async def run_live_seo_audit(target_url: str, *, allow_local: bool | None = None) -> dict[str, Any]:
     """Run concurrent live fetch of target URL plus /robots.txt, /sitemap.xml, and /llms.txt."""
-    normalized = validate_public_http_url(target_url, allow_local=allow_local)
+    normalized = await validate_public_http_url_async(target_url, allow_local=allow_local)
     parsed = urlparse(normalized)
     origin = f"{parsed.scheme}://{parsed.netloc}"
 

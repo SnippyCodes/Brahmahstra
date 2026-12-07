@@ -1,14 +1,17 @@
 """Credits, workflow cost observability, and governance audit logs."""
 
-from fastapi import APIRouter, Depends, Query
+import hmac
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from brahmastra.api.deps import get_current_user, require_workspace_access
+from brahmastra.core.config import get_settings
 from brahmastra.core.database import get_db
 from brahmastra.models.entities import AuditLog, CreditTransaction, User
 from brahmastra.schemas.api import CreditTopupRequest
-from brahmastra.services.credits import record_audit_event
+from brahmastra.services.credits import charge_workspace_credits, record_audit_event
 
 router = APIRouter(prefix="/telemetry", tags=["Credits, Cost & Audit Telemetry"])
 
@@ -64,26 +67,39 @@ async def get_credit_telemetry(
 async def topup_credits(
     workspace_id: str,
     payload: CreditTopupRequest,
+    x_billing_secret: str | None = Header(default=None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """Add non-expiring credit top-up pack to workspace balance."""
+    """Add non-expiring credit top-up pack atomically after billing secret verification."""
+    settings = get_settings()
+    configured_secret = settings.billing_webhook_secret.strip()
+    if not settings.is_dev_or_test and not configured_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Billing webhook verification is not configured on this server",
+        )
+    if configured_secret and (
+        not x_billing_secret or not hmac.compare_digest(x_billing_secret, configured_secret)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid or missing billing verification secret",
+        )
+
     ws, _ = await require_workspace_access(
         workspace_id, current_user, db, allowed_roles=("owner",)
     )
     credits_added, price_usd = TOPUP_PACKS[payload.pack]
-    ws.credit_balance += credits_added
-    tx = CreditTransaction(
-        workspace_id=ws.id,
+    await charge_workspace_credits(
+        db,
+        workspace=ws,
         user_id=current_user.id,
         action_type=f"topup_{payload.pack}",
-        credits_delta=credits_added,
-        balance_after=ws.credit_balance,
-        cost_usd=0.0,
+        credits=-credits_added,
         model_used="billing",
-        metadata_json={"pack": payload.pack, "price_usd": price_usd},
+        metadata={"pack": payload.pack, "price_usd": price_usd},
     )
-    db.add(tx)
     await record_audit_event(
         db,
         workspace_id=ws.id,

@@ -45,7 +45,7 @@ def create_engine_and_sessionmaker(
         "future": True,
     }
     if not is_sqlite:
-        is_prod = settings.environment.strip().lower() not in {"development", "dev", "test", "local"}
+        is_prod = not settings.is_dev_or_test
         engine_kwargs["pool_pre_ping"] = True
         engine_kwargs["pool_size"] = 2 if is_prod else 10
         engine_kwargs["max_overflow"] = 3 if is_prod else 20

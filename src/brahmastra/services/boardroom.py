@@ -7,9 +7,19 @@ import time
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from brahmastra.core.epistemic import EvidenceLabel
 from brahmastra.core.llm import ModelTier, model_router
+from brahmastra.models.entities import (
+    BrandDocument,
+    MarketResearchReport,
+    SeoAudit,
+    Workspace,
+)
+from brahmastra.services.knowledge_brain import search_knowledge_sources
+from brahmastra.services.learning_loop import get_workspace_learning_summary
 
 
 class BoardroomState(TypedDict, total=False):
@@ -225,6 +235,8 @@ async def _step_deliberate(state: BoardroomState) -> dict[str, Any]:
     try:
         deliberation = json.loads(resp.content)
     except Exception:
+        if not model_router.settings.should_fallback_on_llm_error:
+            raise
         deliberation = json.loads(_fallback_deliberation())
 
     return {
@@ -593,6 +605,74 @@ def build_boardroom_graph():
     builder.add_edge("plan_and_brief", "reviewer_agent")
     builder.add_edge("reviewer_agent", END)
     return builder.compile()
+
+
+async def build_boardroom_state(
+    db: AsyncSession,
+    *,
+    workspace: Workspace,
+    objective: str,
+    target_audience: str = "",
+    budget_inr: float = 0.0,
+    constraints: list[str] | None = None,
+    use_boardroom: bool = True,
+) -> BoardroomState:
+    """Gather brand docs, citations, SEO summary, market research, and lessons into BoardroomState."""
+    clean_objective = objective.strip()
+    docs = (
+        await db.execute(select(BrandDocument).where(BrandDocument.workspace_id == workspace.id))
+    ).scalars().all()
+    brand_md = "\n\n".join(f"### {d.title}\n{d.content_md[:500]}" for d in docs)
+
+    citations = await search_knowledge_sources(
+        db, workspace_id=workspace.id, query=clean_objective, limit=5
+    )
+
+    latest_audit = (
+        await db.execute(
+            select(SeoAudit)
+            .where(SeoAudit.workspace_id == workspace.id)
+            .order_by(SeoAudit.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    seo_summary = (
+        {
+            "target_url": latest_audit.target_url,
+            "seo_score": latest_audit.seo_score,
+            "geo_score": latest_audit.geo_score,
+            "technical_score": latest_audit.technical_score,
+        }
+        if latest_audit
+        else {}
+    )
+
+    learning = await get_workspace_learning_summary(db, workspace.id)
+    latest_research = (
+        await db.execute(
+            select(MarketResearchReport)
+            .where(MarketResearchReport.workspace_id == workspace.id)
+            .order_by(MarketResearchReport.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    return BoardroomState(
+        workspace_name=workspace.name,
+        website_url=workspace.website_url,
+        industry=workspace.industry,
+        target_geography=workspace.target_geography,
+        objective=clean_objective,
+        target_audience=target_audience.strip() or workspace.brand_audience,
+        budget_inr=budget_inr or float(workspace.monthly_budget_inr or 0.0),
+        constraints=list(constraints or []),
+        use_boardroom=use_boardroom,
+        brand_context_md=brand_md,
+        citations=[c.model_dump() for c in citations],
+        market_research_findings=latest_research.findings_json if latest_research else [],
+        latest_seo_summary=seo_summary,
+        past_lessons=learning["recent_lessons"],
+    )
 
 
 async def run_boardroom_workflow(

@@ -27,8 +27,10 @@ class Settings(BaseSettings):
     auth_secret: str = "dev-change-this-secret-in-production-32chars"
     access_token_expire_minutes: int = 1440
     rate_limit_requests_per_minute: int = 180
+    tools_rate_limit_per_minute: int = 10
     max_request_body_bytes: int = 10 * 1024 * 1024  # 10 MB
     local_storage_dir: str = "./local_storage"
+    billing_webhook_secret: str = ""
 
     # Optional Redis Cache & Rate-Limit Store (ElastiCache / Redis)
     redis_url: str = ""
@@ -60,7 +62,6 @@ class Settings(BaseSettings):
 
     # Crawler guardrails
     crawler_timeout_seconds: float = 12.0
-    crawler_max_pages: int = 8
     allow_local_crawl_targets: bool = False
 
     # CORS & MCP Host Security
@@ -89,18 +90,19 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _validate_production_secrets(self) -> "Settings":
         """Fail fast if non-development environments boot with public default secrets."""
-        env = self.environment.strip().lower()
-        if (
-            env not in {"development", "dev", "test", "local"}
-            and (
-                self.auth_secret == "dev-change-this-secret-in-production-32chars"
-                or len(self.auth_secret.strip()) < 32
-            )
+        if not self.is_dev_or_test and (
+            self.auth_secret == "dev-change-this-secret-in-production-32chars"
+            or len(self.auth_secret.strip()) < 32
         ):
             raise ValueError(
                 "AUTH_SECRET must be set to a strong >=32-char secret outside development"
             )
         return self
+
+    @property
+    def is_dev_or_test(self) -> bool:
+        """Return True for local, development, or test environments."""
+        return self.environment.strip().lower() in {"development", "dev", "test", "local"}
 
     @property
     def bedrock_enabled(self) -> bool:
@@ -112,7 +114,7 @@ class Settings(BaseSettings):
         """Allow deterministic fallback in local/dev/test, but surface LLM errors in production."""
         if self.allow_llm_fallback is not None:
             return self.allow_llm_fallback
-        return self.environment.strip().lower() in {"development", "dev", "test", "local"}
+        return self.is_dev_or_test
 
     @property
     def has_live_llm(self) -> bool:

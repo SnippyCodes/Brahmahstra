@@ -14,27 +14,28 @@ from brahmastra.core.database import async_session_factory, set_rls_org_context
 from brahmastra.models.entities import (
     ActionQueueItem,
     BackgroundJob,
-    BrandDocument,
     Campaign,
     OrganizationMembership,
-    SeoAudit,
     Workspace,
     WorkspaceMember,
 )
 from brahmastra.services.boardroom import (
-    BoardroomState,
     build_boardroom_graph,
+    build_boardroom_state,
     run_boardroom_workflow,
 )
-from brahmastra.services.creative_studio import generate_creative_kit
+from brahmastra.services.creative_studio import (
+    adapt_concept_across_formats,
+    generate_creative_kit,
+)
 from brahmastra.services.credits import (
     charge_workspace_credits,
     ensure_sufficient_credits,
     record_audit_event,
 )
-from brahmastra.services.knowledge_brain import ingest_url_source, search_knowledge_sources
-from brahmastra.services.learning_loop import get_workspace_learning_summary
+from brahmastra.services.knowledge_brain import ingest_url_source
 from brahmastra.services.market_research import run_live_market_research
+from brahmastra.services.onboarding import onboard_workspace_from_website
 
 
 async def enqueue_background_job(
@@ -160,6 +161,7 @@ async def execute_background_job(
     """Execute a queued job inside an isolated DB session with strict tenant re-verification."""
     factory = session_factory or async_session_factory
     async with factory() as db:
+        await set_rls_org_context(db, organization_id)
         job = (
             await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
         ).scalar_one_or_none()
@@ -191,6 +193,47 @@ async def execute_background_job(
                     source_type=str(payload.get("source_type", "webpage")),
                 )
                 result = {"source_id": src.id, "title": src.title, "created": created}
+
+            elif job.job_type == "onboard_url":
+                ensure_sufficient_credits(ws, "website_refresh")
+                onboard_res = await onboard_workspace_from_website(
+                    db,
+                    workspace=ws,
+                    website_url=str(payload["website_url"]),
+                )
+                await charge_workspace_credits(
+                    db,
+                    workspace=ws,
+                    user_id=job.created_by,
+                    action_type="website_refresh",
+                    cost_usd=onboard_res["cost_usd"],
+                    model_used=onboard_res["model_used"],
+                    latency_ms=onboard_res["latency_ms"],
+                )
+                result = {
+                    "audit_id": onboard_res["audit_id"],
+                    "ingested_urls": onboard_res["ingested_urls"],
+                }
+
+            elif job.job_type == "creative_adapt":
+                ensure_sufficient_credits(ws, "creative_studio")
+                adapted_assets = await adapt_concept_across_formats(
+                    db,
+                    workspace=ws,
+                    source_asset_id=payload.get("source_asset_id"),
+                    title=str(payload.get("title") or "Adapted Omnichannel Concept"),
+                    campaign_concept=str(payload.get("campaign_concept") or ws.industry),
+                    target_formats=list(payload.get("target_formats") or ["social_post"]),
+                )
+                await charge_workspace_credits(
+                    db,
+                    workspace=ws,
+                    user_id=job.created_by,
+                    action_type="creative_studio",
+                    cost_usd=sum(a.cost_usd for a in adapted_assets),
+                    model_used=adapted_assets[0].model_used if adapted_assets else "system",
+                )
+                result = {"asset_ids": [a.id for a in adapted_assets]}
 
             elif job.job_type == "market_research":
                 ensure_sufficient_credits(ws, "market_research")
@@ -236,57 +279,25 @@ async def execute_background_job(
             elif job.job_type == "boardroom_campaign":
                 ensure_sufficient_credits(ws, "boardroom_campaign")
                 graph = boardroom_graph or build_boardroom_graph()
-                docs = (
-                    await db.execute(
-                        select(BrandDocument).where(BrandDocument.workspace_id == ws.id)
-                    )
-                ).scalars().all()
-                brand_md = "\n\n".join(f"### {d.title}\n{d.content_md[:500]}" for d in docs)
                 objective = str(payload.get("objective") or "Grow qualified audience & conversions")
-                citations = await search_knowledge_sources(
-                    db, workspace_id=ws.id, query=objective, limit=5
+                initial_state = await build_boardroom_state(
+                    db,
+                    workspace=ws,
+                    objective=objective,
+                    target_audience=str(payload.get("target_audience") or ""),
+                    budget_inr=float(payload.get("budget_inr") or 0.0),
+                    constraints=list(payload.get("constraints") or []),
+                    use_boardroom=bool(payload.get("use_boardroom", True)),
                 )
-                latest_audit = (
-                    await db.execute(
-                        select(SeoAudit)
-                        .where(SeoAudit.workspace_id == ws.id)
-                        .order_by(SeoAudit.created_at.desc())
-                        .limit(1)
-                    )
-                ).scalar_one_or_none()
-                learning = await get_workspace_learning_summary(db, ws.id)
-
-                out = await run_boardroom_workflow(
-                    graph,
-                    BoardroomState(
-                        workspace_name=ws.name,
-                        website_url=ws.website_url,
-                        industry=ws.industry,
-                        target_geography=ws.target_geography,
-                        objective=objective,
-                        target_audience=str(payload.get("target_audience") or ws.brand_audience),
-                        budget_inr=float(payload.get("budget_inr") or ws.monthly_budget_inr or 0.0),
-                        use_boardroom=bool(payload.get("use_boardroom", True)),
-                        brand_context_md=brand_md,
-                        citations=[c.model_dump() for c in citations],
-                        latest_seo_summary={
-                            "target_url": latest_audit.target_url,
-                            "seo_score": latest_audit.seo_score,
-                            "geo_score": latest_audit.geo_score,
-                            "technical_score": latest_audit.technical_score,
-                        }
-                        if latest_audit
-                        else {},
-                        past_lessons=learning["recent_lessons"],
-                    ),
-                )
+                citations = initial_state.get("citations", [])
+                out = await run_boardroom_workflow(graph, initial_state)
                 campaign = Campaign(
                     workspace_id=ws.id,
                     created_by=job.created_by,
                     title=str(payload.get("title") or "Async Boardroom Campaign"),
-                    objective=objective,
-                    target_audience=str(payload.get("target_audience") or ws.brand_audience),
-                    budget_inr=float(payload.get("budget_inr") or ws.monthly_budget_inr or 0.0),
+                    objective=initial_state["objective"],
+                    target_audience=initial_state["target_audience"],
+                    budget_inr=initial_state["budget_inr"],
                     status="awaiting_approval",
                     workflow_stage="coordinate",
                     boardroom_used=bool(payload.get("use_boardroom", True)),
@@ -316,7 +327,7 @@ async def execute_background_job(
                             title=q_item["title"],
                             payload_json=q_item["payload"],
                             evidence_label=q_item["evidence_label"],
-                            sources_json=[c.model_dump() for c in citations[:3]],
+                            sources_json=citations[:3],
                             approval_status="pending_review",
                         )
                     )
@@ -326,6 +337,7 @@ async def execute_background_job(
                     user_id=job.created_by,
                     action_type="boardroom_campaign",
                     cost_usd=campaign.total_cost_usd,
+                    model_used=",".join(out.get("models_used") or ["local"]),
                     latency_ms=campaign.total_latency_ms,
                 )
                 result = {"campaign_id": campaign.id, "title": campaign.title}

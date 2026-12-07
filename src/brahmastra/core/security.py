@@ -1,10 +1,12 @@
 """Security utilities: password hashing, stateless HMAC tokens, pure ASGI middleware, SSRF checks."""
 
+import asyncio
 import base64
 import hashlib
 import hmac
 import ipaddress
 import json
+import logging
 import secrets
 import socket
 import time
@@ -135,18 +137,33 @@ def validate_public_http_url(url: str, *, allow_local: bool | None = None) -> st
             if "blocked by SSRF policy" in str(ip_err):
                 raise
             try:
-                resolved = socket.gethostbyname(hostname)
-                ip = ipaddress.ip_address(resolved)
-                if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
-                    raise ValueError(f"Resolved private IP '{resolved}' is blocked by SSRF policy")
+                addr_info = socket.getaddrinfo(hostname, None)
+                for entry in addr_info:
+                    resolved = entry[4][0].split("%", 1)[0]
+                    ip = ipaddress.ip_address(resolved)
+                    if (
+                        ip.is_private
+                        or ip.is_loopback
+                        or ip.is_link_local
+                        or ip.is_reserved
+                        or ip.is_multicast
+                    ):
+                        raise ValueError(f"Resolved non-public IP '{resolved}' is blocked by SSRF policy")
             except OSError:
                 pass
 
     return candidate
 
 
+async def validate_public_http_url_async(url: str, *, allow_local: bool | None = None) -> str:
+    """Async wrapper around validate_public_http_url so DNS resolution never blocks the event loop."""
+    return await asyncio.to_thread(validate_public_http_url, url, allow_local=allow_local)
+
+
 class RequestTelemetryMiddleware:
-    """Pure ASGI middleware attaching X-Request-ID and X-Process-Time-Ms without BaseHTTPMiddleware."""
+    """Pure ASGI middleware attaching request timing headers and emitting structured access logs."""
+
+    _logger = logging.getLogger("brahmastra.access")
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -161,11 +178,23 @@ class RequestTelemetryMiddleware:
 
         async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":
-                elapsed_ms = (time.perf_counter() - start) * 1000.0
+                elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
                 headers = list(message.get("headers", []))
                 headers.append((b"x-request-id", request_id.encode("ascii")))
                 headers.append((b"x-process-time-ms", f"{elapsed_ms:.2f}".encode("ascii")))
                 message["headers"] = headers
+                self._logger.info(
+                    json.dumps(
+                        {
+                            "event": "http_request",
+                            "request_id": request_id,
+                            "method": scope.get("method", ""),
+                            "path": scope.get("path", ""),
+                            "status_code": message.get("status", 0),
+                            "latency_ms": elapsed_ms,
+                        }
+                    )
+                )
             await send(message)
 
         await self.app(scope, receive, send_wrapper)
@@ -175,6 +204,13 @@ class RateLimitAndPayloadMiddleware:
     """Pure ASGI middleware enforcing request body size limits and per-tenant/IP rate limits."""
 
     _MAX_LOCAL_BUCKETS = 10_000
+    _THROTTLED_PUBLIC_PATHS = frozenset(
+        {
+            "/api/v1/tools/meta-tags",
+            "/api/v1/tools/meta-description",
+            "/api/v1/tools/humanize",
+        }
+    )
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -196,9 +232,10 @@ class RateLimitAndPayloadMiddleware:
 
         xff = headers.get(b"x-forwarded-for", b"").decode("latin-1").strip()
         if xff:
-            first_ip = xff.split(",")[0].strip()
-            if first_ip:
-                return f"ip:{first_ip}"
+            # AWS API Gateway / ALB appends the true client IP on the right; leftmost entries are client-spoofable.
+            trusted_ip = xff.split(",")[-1].strip()
+            if trusted_ip:
+                return f"ip:{trusted_ip}"
 
         client_host = (scope.get("client") or ("unknown", 0))[0]
         return f"ip:{client_host}"
@@ -268,9 +305,12 @@ class RateLimitAndPayloadMiddleware:
                 pass
 
         rate_key = self._resolve_rate_limit_key(scope, headers)
-        allowed, remaining = await self._check_rate_limit(
-            rate_key, settings.rate_limit_requests_per_minute
-        )
+        path = scope.get("path", "")
+        limit = settings.rate_limit_requests_per_minute
+        if path in self._THROTTLED_PUBLIC_PATHS and rate_key.startswith("ip:"):
+            rate_key = f"tools:{rate_key}"
+            limit = settings.tools_rate_limit_per_minute
+        allowed, remaining = await self._check_rate_limit(rate_key, limit)
         if not allowed:
             payload = json.dumps({"detail": "Rate limit exceeded; retry shortly"}).encode("utf-8")
             await send(

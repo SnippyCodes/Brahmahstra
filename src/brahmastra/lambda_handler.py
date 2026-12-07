@@ -16,7 +16,18 @@ logger = logging.getLogger(__name__)
 
 # Synchronous API Gateway HTTP API / Function URL adapter (runs lifespan on cold start)
 api_handler = Mangum(app, lifespan="on")
-_boardroom_graph = build_boardroom_graph()
+_boardroom_graph: Any | None = None
+
+
+def _get_boardroom_graph() -> Any:
+    """Reuse app-state Boardroom graph when initialized, compiling lazily for SQS-only containers."""
+    global _boardroom_graph
+    graph = getattr(app.state, "boardroom_graph", None)
+    if graph is not None:
+        return graph
+    if _boardroom_graph is None:
+        _boardroom_graph = build_boardroom_graph()
+    return _boardroom_graph
 
 
 def _ensure_thread_event_loop() -> None:
@@ -33,7 +44,7 @@ async def _run_sqs_job(body: dict[str, Any]) -> None:
         workspace_id=str(body["workspace_id"]),
         organization_id=body.get("organization_id"),
         session_factory=async_session_factory,
-        boardroom_graph=_boardroom_graph,
+        boardroom_graph=_get_boardroom_graph(),
     )
 
 

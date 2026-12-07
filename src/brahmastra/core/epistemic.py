@@ -24,14 +24,3 @@ class Citation(BaseModel):
     fetched_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     excerpt: str = ""
     confidence: float = Field(default=0.8, ge=0.0, le=1.0)
-
-
-class EpistemicClaim(BaseModel):
-    """A structured finding or recommendation carrying provenance and caveats."""
-
-    statement: str
-    label: EvidenceLabel
-    confidence: float = Field(ge=0.0, le=1.0)
-    assumptions: list[str] = Field(default_factory=list)
-    citations: list[Citation] = Field(default_factory=list)
-    missing_data: list[str] = Field(default_factory=list)

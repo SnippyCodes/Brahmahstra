@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +12,7 @@ from brahmastra.api.deps import (
     get_video_research_graph,
     require_workspace_access,
 )
-from brahmastra.core.database import get_db
+from brahmastra.core.database import async_session_factory, get_db
 from brahmastra.models.entities import ChatMessage, ChatSession, User
 from brahmastra.schemas.api import (
     ChatMessageOut,
@@ -188,6 +188,7 @@ async def send_chat_message(
 async def stream_chat_message(
     session_id: str,
     payload: ChatTurnRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     graph: Any = Depends(get_video_research_graph),
@@ -207,6 +208,25 @@ async def stream_chat_message(
     ).scalars().all()
     history = [(m.role, m.content) for m in history_rows]
 
+    user_msg = ChatMessage(
+        session_id=session.id,
+        role="user",
+        content=payload.message.strip(),
+        evidence_label="Verified",
+    )
+    db.add(user_msg)
+    credits = CREDIT_COSTS[action_key]
+    await charge_workspace_credits(
+        db,
+        workspace=ws,
+        user_id=current_user.id,
+        action_type=action_key,
+        credits=credits,
+        model_used="streaming",
+        metadata={"session_id": session.id, "stream": True},
+    )
+    await db.flush()
+
     state = await prepare_chat_context(
         db,
         workspace=ws,
@@ -215,8 +235,21 @@ async def stream_chat_message(
         history_messages=history,
         run_youtube_lookup=payload.run_youtube_lookup,
     )
+    await db.commit()
+
+    session_factory = getattr(request.app.state, "session_factory", async_session_factory)
     return StreamingResponse(
-        stream_video_research_events(graph, state),
+        stream_video_research_events(
+            graph,
+            state,
+            session_factory=session_factory,
+            session_id=session.id,
+            workspace_id=ws.id,
+            organization_id=ws.organization_id,
+            user_id=current_user.id,
+            action_type=action_key,
+            credits_charged=credits,
+        ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

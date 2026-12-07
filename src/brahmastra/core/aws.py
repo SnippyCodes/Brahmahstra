@@ -199,39 +199,6 @@ class S3ArtifactStore:
             content_type=content_type,
         )
 
-    def read_bytes_sync(self, *, object_path: str) -> bytes:
-        """Read stored object bytes from S3 or local storage fallback directory."""
-        settings = get_settings()
-        clean_path = object_path.lstrip("/")
-        bucket = settings.aws_s3_bucket.strip()
-
-        if bucket:
-            client = self._get_client()
-            resp = client.get_object(Bucket=bucket, Key=clean_path)
-            return resp["Body"].read()
-
-        target = Path(settings.local_storage_dir) / clean_path
-        if not target.exists():
-            raise FileNotFoundError(f"Stored object not found: {clean_path}")
-        return target.read_bytes()
-
-    async def read_bytes(self, *, object_path: str) -> bytes:
-        """Async wrapper around S3/local object read."""
-        return await asyncio.to_thread(self.read_bytes_sync, object_path=object_path)
-
-    def create_presigned_download_url(self, *, key: str, expires_in: int = 3600) -> str | None:
-        """Generate a short-lived presigned GET URL for an S3 artifact."""
-        settings = get_settings()
-        bucket = settings.aws_s3_bucket.strip()
-        if not bucket:
-            return None
-        client = self._get_client()
-        return client.generate_presigned_url(
-            "get_object",
-            Params={"Bucket": bucket, "Key": key},
-            ExpiresIn=expires_in,
-        )
-
 
 class SQSJobDispatcher:
     """Optional SQS dispatcher for async heavy background jobs on AWS."""

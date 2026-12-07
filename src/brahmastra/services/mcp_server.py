@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from brahmastra.api.deps import verify_workspace_access_for_user_id
-from brahmastra.core.database import async_session_factory
+from brahmastra.core.database import async_session_factory, set_rls_user_context
 from brahmastra.core.security import decode_access_token
 from brahmastra.models.entities import ActionQueueItem, BrandDocument, User
 from brahmastra.services.seo_auditor import (
@@ -139,6 +139,7 @@ def create_mcp_server(
         if not user_id:
             raise PermissionError("Authentication required")
         async with factory() as db:
+            await set_rls_user_context(db, user_id)
             try:
                 await verify_workspace_access_for_user_id(workspace_id, user_id, db)
             except HTTPException as exc:
@@ -166,6 +167,7 @@ def create_mcp_server(
         if not user_id:
             raise PermissionError("Authentication required")
         async with factory() as db:
+            await set_rls_user_context(db, user_id)
             try:
                 await verify_workspace_access_for_user_id(workspace_id, user_id, db)
             except HTTPException as exc:

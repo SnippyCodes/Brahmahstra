@@ -2,6 +2,7 @@
 
 from aws_cdk import (
     CfnOutput,
+    CfnParameter,
     Duration,
     RemovalPolicy,
     Stack,
@@ -11,6 +12,9 @@ from aws_cdk import (
 )
 from aws_cdk import (
     aws_apigatewayv2_integrations as integrations,
+)
+from aws_cdk import (
+    aws_cloudwatch as cloudwatch,
 )
 from aws_cdk import (
     aws_iam as iam,
@@ -73,7 +77,7 @@ class BrahmastraStack(Stack):
             dead_letter_queue=sqs.DeadLetterQueue(max_receive_count=3, queue=dlq),
         )
 
-        # 3. Managed application secret (never hardcode JWT secret in CFN templates)
+        # 3. Managed application secrets & deployment parameters
         auth_secret = secretsmanager.Secret(
             self,
             "BrahmastraAuthSecret",
@@ -83,15 +87,43 @@ class BrahmastraStack(Stack):
                 password_length=48,
             ),
         )
+        billing_secret = secretsmanager.Secret(
+            self,
+            "BrahmastraBillingSecret",
+            description="Billing webhook secret verifying credit top-ups",
+            generate_secret_string=secretsmanager.SecretStringGenerator(
+                exclude_punctuation=True,
+                password_length=40,
+            ),
+        )
+        database_url_param = CfnParameter(
+            self,
+            "DatabaseUrl",
+            type="String",
+            no_echo=True,
+            default="postgresql+asyncpg://USER:PASS@HOST/neondb?ssl=require",
+            description="Neon or Aurora PostgreSQL asyncpg connection string",
+        )
+        cors_origins = (
+            self.node.try_get_context("cors_origins")
+            or '["https://app.brahmastra.ai","http://localhost:3000"]'
+        )
+        mcp_allowed_hosts = self.node.try_get_context("mcp_allowed_hosts") or '["*"]'
+        redis_url = self.node.try_get_context("redis_url") or ""
 
         # 4. Split API (30s HTTP API GW cap) and SQS Worker (180s async AI/crawl) Lambdas
         shared_env = {
             "ENVIRONMENT": "production",
             "DEBUG": "false",
             "USE_AWS_BEDROCK": "true",
+            "DATABASE_URL": database_url_param.value_as_string,
             "AWS_S3_BUCKET": artifacts_bucket.bucket_name,
             "AWS_SQS_QUEUE_URL": jobs_queue.queue_url,
             "AUTH_SECRET": auth_secret.secret_value.unsafe_unwrap(),
+            "BILLING_WEBHOOK_SECRET": billing_secret.secret_value.unsafe_unwrap(),
+            "CORS_ORIGINS": cors_origins,
+            "MCP_ALLOWED_HOSTS": mcp_allowed_hosts,
+            "REDIS_URL": redis_url,
         }
         bedrock_policy = iam.PolicyStatement(
             actions=[
@@ -124,6 +156,7 @@ class BrahmastraStack(Stack):
         for fn in (api_fn, worker_fn):
             artifacts_bucket.grant_read_write(fn)
             auth_secret.grant_read(fn)
+            billing_secret.grant_read(fn)
             fn.add_to_role_policy(bedrock_policy)
 
         jobs_queue.grant_send_messages(api_fn)
@@ -148,7 +181,32 @@ class BrahmastraStack(Stack):
             ),
         )
 
+        # 6. CloudWatch operational alarms (DLQ + Lambda errors)
+        dlq.metric_approximate_number_of_messages_visible().create_alarm(
+            self,
+            "BrahmastraDlqVisibleAlarm",
+            threshold=1,
+            evaluation_periods=1,
+            comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+            alarm_description="Alert when failed SQS jobs land in BrahmastraJobsDLQ",
+        )
+        api_fn.metric_errors().create_alarm(
+            self,
+            "BrahmastraApiErrorsAlarm",
+            threshold=5,
+            evaluation_periods=1,
+            alarm_description="Alert on elevated API Lambda errors",
+        )
+        worker_fn.metric_errors().create_alarm(
+            self,
+            "BrahmastraWorkerErrorsAlarm",
+            threshold=3,
+            evaluation_periods=1,
+            alarm_description="Alert on elevated Worker Lambda errors",
+        )
+
         CfnOutput(self, "ApiEndpoint", value=http_api.api_endpoint)
         CfnOutput(self, "ArtifactsBucketName", value=artifacts_bucket.bucket_name)
         CfnOutput(self, "JobsQueueUrl", value=jobs_queue.queue_url)
         CfnOutput(self, "AuthSecretArn", value=auth_secret.secret_arn)
+        CfnOutput(self, "BillingSecretArn", value=billing_secret.secret_arn)

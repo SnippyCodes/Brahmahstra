@@ -57,6 +57,8 @@ async def test_health_and_request_telemetry_headers(tmp_path: Path) -> None:
         assert resp.status_code == 200
         data = resp.json()
         assert data["status"] == "ok"
+        assert data["capabilities"]["demo_reset_endpoint"] == "/api/v1/demo/reset"
+        assert data["capabilities"]["live_ad_buying"] is False
         assert "x-request-id" in resp.headers
         assert "x-process-time-ms" in resp.headers
 
@@ -285,6 +287,8 @@ async def test_full_cmo_creator_journey_and_tenant_isolation(tmp_path: Path) -> 
         assert exec_1.status_code == 200
         assert exec_2.status_code == 200
         assert exec_1.json()["approval_status"] == "executed"
+        assert exec_1.json()["execution_result_json"]["handoff_status"] == "handoff_brief_ready"
+        assert exec_1.json()["execution_result_json"]["live_execution"] is False
 
         # 9. Learning Loop Outcome Tracking
         outcome_resp = await client.post(
@@ -394,3 +398,14 @@ async def test_full_cmo_creator_journey_and_tenant_isolation(tmp_path: Path) -> 
         )
         assert mcp_call.status_code == 200
         assert "offline-print" in mcp_call.text
+
+        # 13. Deterministic Demo Mode reset (idempotent & zero LLM spend)
+        demo_1 = await client.post("/api/v1/demo/reset", headers=headers_a)
+        assert demo_1.status_code == 201
+        demo_ws_id = demo_1.json()["workspace_id"]
+        demo_2 = await client.post("/api/v1/demo/reset", headers=headers_a)
+        assert demo_2.status_code == 201
+        assert demo_2.json()["workspace_id"] != demo_ws_id
+        demo_docs = await client.get(f"/api/v1/workspaces/{demo_2.json()['workspace_id']}/documents", headers=headers_a)
+        assert demo_docs.status_code == 200
+        assert len(demo_docs.json()) == 7
