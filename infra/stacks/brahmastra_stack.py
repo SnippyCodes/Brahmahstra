@@ -143,10 +143,29 @@ class BrahmastraStack(Stack):
             ],
         )
 
+        asset_excludes = [
+            ".git",
+            ".github",
+            ".venv",
+            ".pytest_cache",
+            ".ruff_cache",
+            "__pycache__",
+            "infra/cdk.out",
+            "infra/.venv",
+            "cdk.out",
+            "local_storage",
+            "tests",
+            "*.db",
+            ".env*",
+        ]
         api_fn = lambda_.DockerImageFunction(
             self,
             "BrahmastraApiFunction",
-            code=lambda_.DockerImageCode.from_image_asset("..", file="Dockerfile.lambda"),
+            code=lambda_.DockerImageCode.from_image_asset(
+                "..",
+                file="Dockerfile.lambda",
+                exclude=asset_excludes,
+            ),
             memory_size=1024,
             timeout=Duration.seconds(30),
             environment=shared_env,
@@ -154,7 +173,11 @@ class BrahmastraStack(Stack):
         worker_fn = lambda_.DockerImageFunction(
             self,
             "BrahmastraWorkerFunction",
-            code=lambda_.DockerImageCode.from_image_asset("..", file="Dockerfile.lambda"),
+            code=lambda_.DockerImageCode.from_image_asset(
+                "..",
+                file="Dockerfile.lambda",
+                exclude=asset_excludes,
+            ),
             memory_size=1024,
             timeout=Duration.seconds(180),
             environment=shared_env,
