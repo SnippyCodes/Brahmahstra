@@ -49,6 +49,9 @@ def create_engine_and_sessionmaker(
         engine_kwargs["pool_pre_ping"] = True
         engine_kwargs["pool_size"] = 2 if is_prod else 10
         engine_kwargs["max_overflow"] = 3 if is_prod else 20
+        if "-pooler." in url:
+            # Neon / PgBouncer transaction pooling requires disabling asyncpg prepared-statement cache.
+            engine_kwargs["connect_args"] = {"statement_cache_size": 0}
 
     target_engine = create_async_engine(url, **engine_kwargs)
     if is_sqlite:

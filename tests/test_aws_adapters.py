@@ -371,3 +371,33 @@ async def test_billing_secret_stream_charge_youtube_quota_and_job_idempotency(
         await eng.dispose()
     finally:
         get_settings.cache_clear()
+
+
+def test_secrets_manager_arn_resolution_and_pooler_connect_args() -> None:
+    from brahmastra.core.database import create_engine_and_sessionmaker
+
+    secret_map = {
+        "arn:aws:secretsmanager:ap-southeast-2:123:secret:db": "postgresql://app:pass@ep-cool-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require",
+        "arn:aws:secretsmanager:ap-southeast-2:123:secret:auth": "prod-auth-secret-with-more-than-32-characters",
+        "arn:aws:secretsmanager:ap-southeast-2:123:secret:billing": "prod-billing-secret-xyz",
+    }
+    with patch.object(
+        Settings,
+        "_fetch_secret",
+        side_effect=lambda arn, _region: secret_map[arn],
+    ):
+        s = Settings(
+            environment="production",
+            aws_region="ap-southeast-2",
+            database_url_secret_arn="arn:aws:secretsmanager:ap-southeast-2:123:secret:db",
+            auth_secret_arn="arn:aws:secretsmanager:ap-southeast-2:123:secret:auth",
+            billing_webhook_secret_arn="arn:aws:secretsmanager:ap-southeast-2:123:secret:billing",
+        )
+    assert s.database_url.startswith("postgresql+asyncpg://")
+    assert "ssl=require" in s.database_url
+    assert s.auth_secret == secret_map["arn:aws:secretsmanager:ap-southeast-2:123:secret:auth"]
+    assert s.billing_webhook_secret == secret_map["arn:aws:secretsmanager:ap-southeast-2:123:secret:billing"]
+
+    with patch("brahmastra.core.database.create_async_engine") as mock_create_engine:
+        create_engine_and_sessionmaker(database_url=s.database_url)
+    assert mock_create_engine.call_args.kwargs["connect_args"] == {"statement_cache_size": 0}

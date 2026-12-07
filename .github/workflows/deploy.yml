@@ -88,6 +88,15 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION || 'ap-southeast-2' }}
 
+      - name: Run guarded Alembic migrations (when DATABASE_URL_MIGRATOR is set)
+        if: ${{ secrets.DATABASE_URL_MIGRATOR != '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_MIGRATOR }}
+        run: |
+          pip install uv
+          uv sync --frozen --no-dev
+          uv run alembic upgrade head
+
       - name: Bootstrap & Deploy BrahmastraSmallScaleStack
         working-directory: infra
         env:

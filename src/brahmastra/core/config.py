@@ -22,15 +22,18 @@ class Settings(BaseSettings):
 
     # Database: SQLite WAL locally, Amazon Aurora PostgreSQL (+ pgvector) or RDS in AWS
     database_url: str = "sqlite+aiosqlite:///./brahmastra.db"
+    database_url_secret_arn: str = ""
 
     # Authentication & API Gateway Guardrails
     auth_secret: str = "dev-change-this-secret-in-production-32chars"
+    auth_secret_arn: str = ""
     access_token_expire_minutes: int = 1440
     rate_limit_requests_per_minute: int = 180
     tools_rate_limit_per_minute: int = 10
     max_request_body_bytes: int = 10 * 1024 * 1024  # 10 MB
     local_storage_dir: str = "./local_storage"
     billing_webhook_secret: str = ""
+    billing_webhook_secret_arn: str = ""
 
     # Optional Redis Cache & Rate-Limit Store (ElastiCache / Redis)
     redis_url: str = ""
@@ -67,6 +70,35 @@ class Settings(BaseSettings):
     # CORS & MCP Host Security
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     mcp_allowed_hosts: list[str] = ["127.0.0.1:*", "localhost:*"]
+
+    @staticmethod
+    def _fetch_secret(secret_arn: str, region: str) -> str:
+        import boto3
+
+        client = boto3.client("secretsmanager", region_name=region)
+        resp = client.get_secret_value(SecretId=secret_arn)
+        return str(resp.get("SecretString") or "").strip()
+
+    @model_validator(mode="after")
+    def _load_secrets_manager_values(self) -> "Settings":
+        """Resolve Secrets Manager ARNs at cold start so raw secrets stay out of Lambda env vars."""
+        if (
+            self.database_url_secret_arn.strip()
+            and self.database_url.strip() in {"", "sqlite+aiosqlite:///./brahmastra.db"}
+        ):
+            self.database_url = self._fetch_secret(
+                self.database_url_secret_arn.strip(), self.aws_region
+            )
+        if (
+            self.auth_secret_arn.strip()
+            and self.auth_secret == "dev-change-this-secret-in-production-32chars"
+        ):
+            self.auth_secret = self._fetch_secret(self.auth_secret_arn.strip(), self.aws_region)
+        if self.billing_webhook_secret_arn.strip() and not self.billing_webhook_secret.strip():
+            self.billing_webhook_secret = self._fetch_secret(
+                self.billing_webhook_secret_arn.strip(), self.aws_region
+            )
+        return self
 
     @model_validator(mode="after")
     def _normalize_database_url(self) -> "Settings":

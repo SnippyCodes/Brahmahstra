@@ -5,6 +5,7 @@ from aws_cdk import (
     CfnParameter,
     Duration,
     RemovalPolicy,
+    SecretValue,
     Stack,
 )
 from aws_cdk import (
@@ -104,6 +105,12 @@ class BrahmastraStack(Stack):
             default="postgresql+asyncpg://USER:PASS@HOST/neondb?ssl=require",
             description="Neon or Aurora PostgreSQL asyncpg connection string",
         )
+        db_secret = secretsmanager.Secret(
+            self,
+            "BrahmastraDatabaseSecret",
+            description="PostgreSQL DATABASE_URL stored encrypted in AWS Secrets Manager",
+            secret_string_value=SecretValue.unsafe_plain_text(database_url_param.value_as_string),
+        )
         cors_origins = (
             self.node.try_get_context("cors_origins")
             or '["https://app.brahmastra.ai","http://localhost:3000"]'
@@ -116,11 +123,11 @@ class BrahmastraStack(Stack):
             "ENVIRONMENT": "production",
             "DEBUG": "false",
             "USE_AWS_BEDROCK": "true",
-            "DATABASE_URL": database_url_param.value_as_string,
+            "DATABASE_URL_SECRET_ARN": db_secret.secret_arn,
             "AWS_S3_BUCKET": artifacts_bucket.bucket_name,
             "AWS_SQS_QUEUE_URL": jobs_queue.queue_url,
-            "AUTH_SECRET": auth_secret.secret_value.unsafe_unwrap(),
-            "BILLING_WEBHOOK_SECRET": billing_secret.secret_value.unsafe_unwrap(),
+            "AUTH_SECRET_ARN": auth_secret.secret_arn,
+            "BILLING_WEBHOOK_SECRET_ARN": billing_secret.secret_arn,
             "CORS_ORIGINS": cors_origins,
             "MCP_ALLOWED_HOSTS": mcp_allowed_hosts,
             "REDIS_URL": redis_url,
@@ -155,6 +162,7 @@ class BrahmastraStack(Stack):
 
         for fn in (api_fn, worker_fn):
             artifacts_bucket.grant_read_write(fn)
+            db_secret.grant_read(fn)
             auth_secret.grant_read(fn)
             billing_secret.grant_read(fn)
             fn.add_to_role_policy(bedrock_policy)
@@ -208,5 +216,6 @@ class BrahmastraStack(Stack):
         CfnOutput(self, "ApiEndpoint", value=http_api.api_endpoint)
         CfnOutput(self, "ArtifactsBucketName", value=artifacts_bucket.bucket_name)
         CfnOutput(self, "JobsQueueUrl", value=jobs_queue.queue_url)
+        CfnOutput(self, "DatabaseSecretArn", value=db_secret.secret_arn)
         CfnOutput(self, "AuthSecretArn", value=auth_secret.secret_arn)
         CfnOutput(self, "BillingSecretArn", value=billing_secret.secret_arn)
