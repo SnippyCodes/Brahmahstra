@@ -1,0 +1,111 @@
+name: Test & Deploy Backend to AWS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "infra/**"
+      - "alembic/**"
+      - "tests/**"
+      - "Dockerfile.lambda"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+    inputs:
+      cors_origins:
+        description: "Optional JSON list of CORS origins (e.g. [\"https://app.example.com\"])"
+        required: false
+        default: ""
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-brahmastra-prod
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv & cache dependencies
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync Python environment
+        run: uv sync --frozen
+
+      - name: Run Ruff lint checks
+        run: uv run ruff check src tests infra alembic
+
+      - name: Run Pytest suite
+        run: uv run pytest -v
+
+  deploy:
+    name: Build Container & CDK Deploy
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set up Node.js & AWS CDK CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install AWS CDK CLI
+        run: npm install -g aws-cdk
+
+      - name: Set up Python 3.12 & CDK dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "infra/requirements.txt"
+
+      - name: Install infra Python requirements
+        run: pip install -r infra/requirements.txt
+
+      - name: Configure AWS credentials (OIDC role or access key)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION || 'ap-southeast-2' }}
+
+      - name: Bootstrap & Deploy BrahmastraSmallScaleStack
+        working-directory: infra
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CDK_DEFAULT_REGION: ${{ secrets.AWS_REGION || 'ap-southeast-2' }}
+          CORS_ORIGINS_INPUT: ${{ github.event.inputs.cors_origins || vars.CORS_ORIGINS }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "ERROR: GitHub secret DATABASE_URL is not set." >&2
+            exit 1
+          fi
+          export CDK_DEFAULT_ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          npx cdk bootstrap "aws://${CDK_DEFAULT_ACCOUNT}/${CDK_DEFAULT_REGION}"
+          CDK_ARGS=(
+            --require-approval never
+            --parameters "DatabaseUrl=${DATABASE_URL}"
+          )
+          if [ -n "$CORS_ORIGINS_INPUT" ]; then
+            CDK_ARGS+=(-c "cors_origins=${CORS_ORIGINS_INPUT}")
+          fi
+          npx cdk deploy "${CDK_ARGS[@]}"
