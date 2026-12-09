@@ -1,0 +1,22 @@
+:root{--motion-ease:cubic-bezier(.2,.75,.25,1);--quiet-rule:#3b383d}
+button,a,input,select,textarea,summary{touch-action:manipulation}
+button,a{transition:color .16s,background-color .18s,border-color .18s,box-shadow .2s}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #b998e0;outline-offset:3px}
+
+#features .casegrid{max-width:1160px;margin-inline:auto}
+#features .preview{border:0;transition:background-color .32s var(--motion-ease)}
+#features .paper{min-height:310px;padding:clamp(20px,3.2vw,42px)}
+#features .paper svg{display:block;width:100%;max-height:48px}
+#features .casebutton{padding:13px 18px}
+#features .casebutton:hover,#features .casebutton:focus-visible{color:#fff}
+#features .casebutton[aria-pressed=true]{border-left-color:#c7a8ed}
+.view-switch{display:flex;gap:4px;margin:0 0 20px;border-bottom:1px solid var(--quiet-rule);padding-bottom:8px}.view-switch a{padding:6px 10px;font-size:14px}.workspace-page .view-label{transform:none;border-radius:5px}.decision-record{margin-top:16px}.decision-record [aria-pressed=true]{background:#f7dfac;color:#30291b}
+@keyframes settle-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){.view-head+h1,.about-lead,.enquiry-intro,.decision-record{animation:settle-in .32s var(--motion-ease) both}.view-switch a:hover{text-decoration:underline;text-underline-offset:4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+#workspace .cover-copy h1{margin:0;font:720 clamp(43px,9.4cqw,94px)/.9 Arial,sans-serif;letter-spacing:-.08em}
+.cover-copy h1 span{color:#9555c3}.view-head:has(+.campaign-cover){margin-bottom:16px}
+#chat .chat-thread{overflow:auto;min-height:0;padding:8px 16px;display:flex;flex-direction:column;align-items:flex-start}.chat-thread .chatlog{width:100%;overflow:visible;flex:none}
+#chat-prompt{font-size:13px;line-height:1.4;color:#f1eaf4;background:#242128f2;border:1px solid #665b69;border-radius:14px;text-align:left;padding:9px 12px}
+#workspace h1[tabindex="-1"]:focus{outline:0}

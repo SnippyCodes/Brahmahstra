@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brahmastra — How It Works (Preview)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #111111;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.62);
+      --accent: #FFE066;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 40px 20px;
+      position: relative;
+    }
+
+    /* Subtle film grain like getspot.live */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      z-index: 50;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 42px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+      transition: color 0.35s ease;
+    }
+
+    .title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      margin-top: 10px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    /* 3-Card Stage */
+    .stage {
+      width: 100%;
+      max-width: 1120px;
+      height: 440px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      position: absolute;
+      width: 340px;
+      height: 390px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition:
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease,
+        border-color 0.4s ease,
+        box-shadow 0.45s ease;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    /* Positions */
+    .card[data-pos="center"] {
+      transform: translateX(0) translateY(-14px) scale(1.08);
+      opacity: 1;
+      z-index: 10;
+      border-color: var(--card-accent);
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.85);
+    }
+
+    .card[data-pos="left"] {
+      transform: translateX(-350px) translateY(10px) scale(0.88);
+      opacity: 0.52;
+      z-index: 5;
+    }
+
+    .card[data-pos="right"] {
+      transform: translateX(350px) translateY(10px) scale(0.88);
+      opacity: 0.52;
+      z-index: 5;
+    }
+
+    .card[data-pos="hidden-left"] {
+      transform: translateX(-620px) scale(0.75);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .card[data-pos="hidden-right"] {
+      transform: translateX(620px) scale(0.75);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Top Animation Preview Box */
+    .anim-box {
+      height: 225px;
+      border-radius: 18px;
+      background: #080809;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .step-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--card-accent);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .bot-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card-accent);
+      color: #000;
+      transform: scale(0.9);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card[data-pos="center"] .bot-badge {
+      transform: scale(1);
+    }
+
+    /* Bottom Copy */
+    .card-copy {
+      padding: 8px 4px 2px;
+    }
+
+    .card-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    /* Bottom Pill Track (from sketch) */
+    .timeline-pill {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 8px 12px;
+      width: min(560px, 92vw);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      flex-shrink: 0;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(1.06);
+    }
+
+    .track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 8px;
+    }
+
+    .track-seg {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: background 0.35s ease, transform 0.25s ease;
+    }
+
+    .track-seg.active {
+      background: var(--accent);
+      transform: scaleY(1.35);
+    }
+
+    /* =========================================
+       PLAYFUL MICRO-ANIMATIONS (ACTIVE ONLY)
+       ========================================= */
+
+    /* Pause all animations unless card is center */
+    .card:not([data-pos="center"]) .anim-scene * {
+      animation-play-state: paused !important;
+    }
+
+    .anim-scene {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-top: 18px;
+    }
+
+    /* 1. Cotton - Brand Context */
+    .cotton-float {
+      animation: floatY 2.6s ease-in-out infinite;
+    }
+    .tag-pop {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .mini-chip {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255, 224, 102, 0.14);
+      color: #FFE066;
+      border: 1px solid rgba(255, 224, 102, 0.3);
+      animation: chipPulse 2.4s ease-in-out infinite;
+    }
+    .mini-chip:nth-child(2) { animation-delay: 0.4s; }
+    .mini-chip:nth-child(3) { animation-delay: 0.8s; }
+
+    /* 2. Patrick - Live Research */
+    .scan-card {
+      width: 86%;
+      background: #18181b;
+      border: 1px solid rgba(249, 168, 212, 0.25);
+      border-radius: 12px;
+      padding: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0; height: 2px;
+      background: #F9A8D4;
+      animation: scanDown 2.2s ease-in-out infinite;
+    }
+    .url-row {
+      font-size: 11px;
+      color: #e4e4e7;
+      padding: 4px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+    .url-row span:last-child { color: #F9A8D4; font-weight: 600; }
+
+    /* 3. Packer - AI CMO Boardroom */
+    .board-nodes {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .node-dot {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 90, 31, 0.16);
+      border: 1.5px solid #FF5A1F;
+      display: grid; place-items: center;
+      font-size: 12px; font-weight: 700; color: #FF5A1F;
+      animation: orbitPop 2s ease-in-out infinite;
+    }
+    .node-dot:nth-child(2) { animation-delay: 0.3s; width: 44px; height: 44px; background: #FF5A1F; color: #000; }
+    .node-dot:nth-child(3) { animation-delay: 0.6s; }
+
+    /* 4. Shawn - Digital & Traditional Planner */
+    .split-bars {
+      width: 86%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bar-wrap { font-size: 11px; color: #d4d4d8; }
+    .bar-bg {
+      height: 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      margin-top: 4px; overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 999px;
+      background: #BBF547;
+      animation: barGrow 2.6s ease-in-out infinite alternate;
+    }
+    .bar-fill.b2 { width: 35%; background: #77D6C0; animation-delay: 0.3s; }
+
+    /* 5. Vada - Creative Studio */
+    .brief-stack {
+      width: 82%;
+      background: #fff;
+      color: #111;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      animation: floatY 2.8s ease-in-out infinite;
+    }
+    .brief-line { height: 6px; border-radius: 4px; background: #e5e7eb; margin-top: 6px; }
+    .brief-line.accent { width: 55%; background: #60A5FA; }
+
+    /* 6. Spider - Execution & Learning */
+    .pulse-ring {
+      width: 68px; height: 68px;
+      border-radius: 50%;
+      border: 2px solid #A78BFA;
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 14px; color: #A78BFA;
+      position: relative;
+      animation: ringBeat 1.8s ease-in-out infinite;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes chipPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes scanDown {
+      0% { top: 0%; }
+      50% { top: 96%; }
+      100% { top: 0%; }
+    }
+    @keyframes orbitPop {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.08); }
+    }
+    @keyframes barGrow {
+      0% { width: 45%; }
+      100% { width: 78%; }
+    }
+    @keyframes ringBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    @media (max-width: 760px) {
+      .card[data-pos="left"] { transform: translateX(-230px) scale(0.82); opacity: 0.35; }
+      .card[data-pos="right"] { transform: translateX(230px) scale(0.82); opacity: 0.35; }
+      .card { width: 290px; height: 370px; }
+    }
+  </style>
+<script>if(new URLSearchParams(location.search).has('embedded'))document.documentElement.classList.add('embedded');</script>
+<style>
+.embedded body{min-height:0;background:#090909;padding:14px 0 18px;overflow-x:clip}.embedded body:before,.embedded .title{display:none}.embedded .header{margin-bottom:12px}.embedded .eyebrow{margin-bottom:0}.embedded .stage{margin-bottom:12px}.embedded .card{max-width:84vw}.embedded .timeline-pill{max-width:96%}
+@media(max-width:680px){.embedded .stage{height:400px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+
+  <div class="header">
+    <span class="eyebrow" id="eyebrow">STEP 01 · BRAND CONTEXT</span>
+    <h1 class="title">How It Works</h1>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <div class="timeline-pill">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous step">←</button>
+    <div class="track" id="track"></div>
+    <button class="nav-btn" id="nextBtn" aria-label="Next step">→</button>
+  </div>
+
+  <script>
+    const steps = [
+      {
+        step: "01",
+        eyebrow: "STEP 01 · CONNECT",
+        accent: "#FFE066",
+        title: "Connect Your Brand",
+        desc: "Drop in your business, goals, and audience so everything shares one memory.",
+        anim: `
+          <div class="anim-scene">
+            <div class="cotton-float" style="font-size:40px;">☁️</div>
+            <div class="tag-pop">
+              <span class="mini-chip">Brand Voice</span>
+              <span class="mini-chip">ICP</span>
+              <span class="mini-chip">Goals</span>
+            </div>
+          </div>`
+      },
+      {
+        step: "02",
+        eyebrow: "STEP 02 · STRATEGIZE",
+        accent: "#F9A8D4",
+        title: "Research & Strategize",
+        desc: "Get evidence-backed market insights and a clear strategic direction.",
+        anim: `
+          <div class="anim-scene">
+            <div class="scan-card">
+              <div class="scan-line"></div>
+              <div class="url-row"><span>competitor-a.com</span><span>92% match</span></div>
+              <div class="url-row"><span>competitor-b.io</span><span>Gap found</span></div>
+              <div class="url-row"><span>market-trends</span><span>Verified</span></div>
+            </div>
+          </div>`
+      },
+      {
+        step: "03",
+        eyebrow: "STEP 03 · PLAN & CREATE",
+        accent: "#BBF547",
+        title: "Plan & Create",
+        desc: "Turn strategy into digital + street channel plans, calendars, and creative briefs.",
+        anim: `
+          <div class="anim-scene">
+            <div class="split-bars">
+              <div class="bar-wrap">Digital (SEO, Paid, Social)<div class="bar-bg"><div class="bar-fill"></div></div></div>
+              <div class="bar-wrap">Street (OOH, Events, Retail)<div class="bar-bg"><div class="bar-fill b2"></div></div></div>
+            </div>
+          </div>`
+      },
+      {
+        step: "04",
+        eyebrow: "STEP 04 · EXECUTE & LEARN",
+        accent: "#60A5FA",
+        title: "Execute & Learn",
+        desc: "Approve actions, track results, and feed every lesson back into your brand memory.",
+        anim: `
+          <div class="anim-scene">
+            <div class="pulse-ring" style="border-color:#60A5FA;color:#60A5FA;">+38%</div>
+          </div>`
+      }
+    ];
+
+    let active = 0;
+    const stage = document.getElementById("stage");
+    const track = document.getElementById("track");
+    const eyebrow = document.getElementById("eyebrow");
+
+    // Build cards
+    steps.forEach((s, i) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.setProperty("--card-accent", s.accent);
+      card.innerHTML = `
+        <div class="anim-box">
+          <span class="step-pill">STEP ${s.step}</span>
+          ${s.anim}
+        </div>
+        <div class="card-copy">
+          <div class="card-title">${s.title}</div>
+          <div class="card-desc">${s.desc}</div>
+        </div>
+      `;
+      card.addEventListener("click", () => setActive(i));
+      stage.appendChild(card);
+
+      const seg = document.createElement("div");
+      seg.className = "track-seg";
+      seg.addEventListener("click", () => setActive(i));
+      track.appendChild(seg);
+    });
+
+    function setActive(index) {
+      active = (index + steps.length) % steps.length;
+      const cards = stage.querySelectorAll(".card");
+      const segs = track.querySelectorAll(".track-seg");
+      const n = steps.length;
+
+      document.documentElement.style.setProperty("--accent", steps[active].accent);
+      eyebrow.textContent = steps[active].eyebrow;
+
+      cards.forEach((c, i) => {
+        const diff = (i - active + n) % n;
+        if (diff === 0) c.dataset.pos = "center";
+        else if (diff === 1) c.dataset.pos = "right";
+        else if (diff === n - 1) c.dataset.pos = "left";
+        else if (diff <= n / 2) c.dataset.pos = "hidden-right";
+        else c.dataset.pos = "hidden-left";
+      });
+
+      segs.forEach((s, i) => s.classList.toggle("active", i === active));
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => setActive(active - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => setActive(active + 1));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") setActive(active - 1);
+      if (e.key === "ArrowRight") setActive(active + 1);
+    });
+
+    // Touch / Mouse drag swipe
+    let dragStartX = null;
+    stage.addEventListener("pointerdown", (e) => {
+      dragStartX = e.clientX;
+    });
+    stage.addEventListener("pointerup", (e) => {
+      if (dragStartX === null) return;
+      const dx = e.clientX - dragStartX;
+      if (dx > 45) setActive(active - 1);
+      else if (dx < -45) setActive(active + 1);
+      dragStartX = null;
+    });
+    stage.addEventListener("pointercancel", () => { dragStartX = null; });
+
+    // Trackpad horizontal swipe
+    let wheelLock = false;
+    stage.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) > 25 && !wheelLock) {
+        wheelLock = true;
+        setActive(e.deltaX > 0 ? active + 1 : active - 1);
+        setTimeout(() => { wheelLock = false; }, 350);
+      }
+    }, { passive: true });
+
+    setActive(0);
+  </script>
+</body>
+</html>

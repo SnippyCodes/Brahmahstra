@@ -1,0 +1,150 @@
+    .mc-footer {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      /* Dithered twilight plum sky inspired by Jam.dev */
+      background: linear-gradient(
+        180deg,
+        #000000 0%,
+        #160e1c 22%,
+        #2b1a30 55%,
+        #4a2a42 82%,
+        #68384c 100%
+      );
+    }
+
+    .scene-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1200px;
+      height: 260px;
+      margin: 0 auto;
+    }
+
+    .scene-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Smooth, fluid animations */
+    @keyframes beeHover {
+      0% { transform: translate(0, 0); }
+      33% { transform: translate(-10px, -6px); }
+      66% { transform: translate(-20px, -2px); }
+      100% { transform: translate(0, 0); }
+    }
+    @keyframes wingFlap {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.35); }
+    }
+    @keyframes creeperBob {
+      0% { transform: translate(0, 0); opacity: 1; }
+      75% { transform: translate(-85px, -1.5px); opacity: 1; }
+      90% { transform: translate(-110px, 0); opacity: 0; }
+      91% { transform: translate(20px, 0); opacity: 0; }
+      100% { transform: translate(0, 0); opacity: 1; }
+    }
+    @keyframes cowWalk {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-26px, -1px); }
+    }
+    @keyframes cowHead {
+      0%, 40%, 100% { transform: translateY(0) rotate(0deg); }
+      55%, 75% { transform: translateY(9px) rotate(12deg); }
+      65% { transform: translateY(11px) rotate(15deg); }
+    }
+    @keyframes petalFall1 {
+      0% { transform: translate(0, -10px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translate(-28px, 130px); opacity: 0; }
+    }
+    @keyframes petalFall2 {
+      0% { transform: translate(0, -6px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translate(-18px, 125px); opacity: 0; }
+    }
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.9; }
+    }
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(18deg); }
+    }
+    @keyframes heartFloat {
+      0%, 100% { transform: translateY(0); opacity: 0.65; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .bee { animation: beeHover 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+    .bee-wing { transform-box: fill-box; transform-origin: center bottom; animation: wingFlap 0.16s ease-in-out infinite; }
+    .creeper { animation: creeperBob 11s linear infinite; }
+    .cow-walk { animation: cowWalk 9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+    .cow-head { transform-box: fill-box; transform-origin: left center; animation: cowHead 6s ease-in-out infinite; }
+    .petal-1 { animation: petalFall1 4.8s linear infinite; }
+    .petal-2 { animation: petalFall2 5.6s linear infinite 1.4s; }
+    .petal-3 { animation: petalFall1 6.2s linear infinite 2.8s; }
+    .star { animation: starTwinkle 3s ease-in-out infinite; }
+    .star-2 { animation: starTwinkle 4.2s ease-in-out infinite 1.2s; }
+    .dog-tail { transform-box: fill-box; transform-origin: left bottom; animation: tailWag 0.45s ease-in-out infinite; }
+    .heart-pop { animation: heartFloat 2s ease-in-out infinite; }
+
+    /* Minecraft Grass & Dirt Ground */
+    .ground-bar {
+      background-color: #4e3322;
+      background-image:
+        radial-gradient(#3b2416 15%, transparent 16%),
+        radial-gradient(#6b4731 15%, transparent 16%);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      border-top: 10px solid #588c38;
+      box-shadow: inset 0 6px 0 #3f6d26;
+      padding: 20px 24px 26px;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-pixel {
+      font-family: 'Silkscreen', monospace;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: #fff;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: rgba(255,255,255,0.72);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: #FFE066; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bee, .bee-wing, .creeper, .cow-head, .petal-1, .petal-2, .petal-3, .star, .star-2 {
+        animation: none !important;
+      }
+    }
+
+.mc-footer .scene-wrap{height:clamp(120px,24vw,260px)}
+@media(prefers-reduced-motion:reduce){.mc-footer *{animation:none!important}}

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brahmastra — AI CMO Boardroom</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000000;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #77D6C0;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .subtitle {
+      margin-top: 8px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .boardroom-wrap {
+      width: 100%;
+      max-width: 1040px;
+      background: #0a0a0c;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 28px;
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    /* Left: Executive Oval Table Arena */
+    .arena {
+      position: relative;
+      height: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 50%, #141418 0%, #09090b 72%);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 22px;
+    }
+
+    /* Sleek Oval Boardroom Table */
+    .oval-table {
+      position: relative;
+      width: 240px;
+      height: 310px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #1b1918 0%, #121110 100%);
+      border: 1.5px solid rgba(255,255,255,0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.08),
+        0 24px 50px rgba(0,0,0,0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .table-center-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.38);
+    }
+    .table-status {
+      font-size: 12px;
+      font-weight: 600;
+      color: #77D6C0;
+      margin-top: 6px;
+    }
+
+    /* Items placed on the oval table */
+    .table-item {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      transition: transform 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+    }
+    .table-item.active {
+      transform: scale(1.18);
+      border-color: var(--item-color);
+      background: rgba(255,255,255,0.1);
+    }
+
+    .item-steve { top: 18px; left: 50%; transform: translateX(-50%); }
+    .item-steve.active { transform: translateX(-50%) scale(1.18); }
+    .item-golem { top: 72px; right: 22px; }
+    .item-pillager { bottom: 72px; right: 22px; }
+    .item-blaze { bottom: 18px; left: 50%; transform: translateX(-50%); }
+    .item-blaze.active { transform: translateX(-50%) scale(1.18); }
+    .item-piglin { bottom: 72px; left: 22px; }
+    .item-villager { top: 72px; left: 22px; }
+
+    /* Minimalist Icon-Only Seats around the Oval */
+    .seat {
+      position: absolute;
+      cursor: pointer;
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #141418;
+      border: 1.5px solid rgba(255,255,255,0.16);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s, background 0.25s;
+    }
+    .seat:hover {
+      border-color: rgba(255,255,255,0.3);
+      transform: translateY(-2px);
+    }
+    .seat.active {
+      border-color: var(--seat-color);
+      background: #1c1c22;
+    }
+
+    .seat-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.88);
+    }
+
+    /* Seat Positions matching sketch */
+    .seat-steve { top: 22px; left: 50%; transform: translateX(-50%); }
+    .seat-steve:hover, .seat-steve.active { transform: translateX(-50%) translateY(-2px); }
+    .seat-golem { top: 112px; right: 20px; }
+    .seat-pillager { bottom: 112px; right: 20px; }
+    .seat-blaze { bottom: 22px; left: 50%; transform: translateX(-50%); }
+    .seat-blaze:hover, .seat-blaze.active { transform: translateX(-50%) translateY(-2px); }
+    .seat-piglin { bottom: 112px; left: 20px; }
+    .seat-villager { top: 112px; left: 20px; }
+
+    /* Right: Deliberation Panel */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .advisor-card {
+      background: #121216;
+      border: 1px solid var(--active-color, #77D6C0);
+      border-radius: 18px;
+      padding: 22px;
+      min-height: 185px;
+      transition: border-color 0.3s ease;
+    }
+    .advisor-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .advisor-role {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--active-color, #77D6C0);
+    }
+    .advisor-token {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.55);
+    }
+    .advisor-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .advisor-quote {
+      font-size: 14px;
+      line-height: 1.55;
+      color: rgba(255,255,255,0.78);
+    }
+
+    .verdict-box {
+      background: #101413;
+      border: 1px solid rgba(119, 214, 192, 0.25);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .verdict-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #77D6C0;
+      margin-bottom: 6px;
+    }
+    .verdict-text {
+      font-size: 13px;
+      color: rgba(255,255,255,0.76);
+      line-height: 1.5;
+    }
+
+    .run-btn {
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 22px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .run-btn:hover { transform: scale(1.02); opacity: 0.92; }
+
+    @media (max-width: 860px) {
+      .boardroom-wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+<script>if(location.search.includes('workspace')) document.documentElement.classList.add('in-workspace');</script>
+<style>
+.in-workspace body{min-height:0;background:#101012;font-family:"Segoe UI",Arial,sans-serif;padding:8px 0 0}.in-workspace .header{text-align:left;width:100%;margin:0 0 16px}.in-workspace .eyebrow{display:none}.in-workspace .title{font:650 clamp(24px,5vw,38px)/1.08 Arial,sans-serif;letter-spacing:-.05em}.in-workspace .advisor-name{font-family:"Segoe UI",sans-serif}.in-workspace .boardroom-wrap{padding:12px;gap:12px;border-radius:18px}.in-workspace .arena{height:395px}.in-workspace .panel{gap:10px}.in-workspace .run-btn{background:#ffdb85}.in-workspace .subtitle{line-height:1.5}.seat:focus-visible,.table-item:focus-visible{outline:3px solid #ffdb85}
+@media(min-width:580px){.in-workspace .boardroom-wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+@media(max-width:580px){.in-workspace .arena{height:380px}}
+</style></head>
+<body>
+
+  <div class="header">
+    <span class="eyebrow">AI CMO Boardroom</span>
+    <h1 class="title">How should we launch the styling Reel?</h1>
+    <p class="subtitle">Compare a creator-led pilot with an in-house shoot. Select a seat to hear its recommendation.</p>
+  </div>
+
+  <div class="boardroom-wrap">
+    <div class="arena">
+      <!-- Oval Executive Table -->
+      <div class="oval-table">
+        <div class="table-center-label">CMO Council</div>
+        <div class="table-status" id="tableStatus">Ready</div>
+
+        <!-- Steve's Diamond Sword -->
+        <div class="table-item item-steve active" style="--item-color:#38BDF8;" data-item="0" title="Diamond Sword">
+          <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="11" y="1" width="4" height="4" fill="#38BDF8"/>
+            <rect x="9" y="3" width="4" height="4" fill="#0EA5E9"/>
+            <rect x="7" y="5" width="4" height="4" fill="#38BDF8"/>
+            <rect x="5" y="7" width="4" height="4" fill="#0EA5E9"/>
+            <rect x="3" y="9" width="4" height="2" fill="#92400E"/>
+            <rect x="5" y="11" width="2" height="2" fill="#92400E"/>
+            <rect x="2" y="12" width="3" height="3" fill="#78350F"/>
+          </svg>
+        </div>
+
+        <!-- Golem's Poppy -->
+        <div class="table-item item-golem" style="--item-color:#F43F5E;" data-item="1" title="Poppy">
+          <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="7" y="8" width="2" height="6" fill="#4D7C0F"/>
+            <rect x="5" y="3" width="6" height="5" fill="#E11D48"/>
+            <rect x="7" y="4" width="2" height="2" fill="#18181B"/>
+          </svg>
+        </div>
+
+        <!-- Pillager's Crossbow -->
+        <div class="table-item item-pillager" style="--item-color:#F9A8D4;" data-item="2" title="Crossbow">
+          <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="3" y="7" width="10" height="2" fill="#92400E"/>
+            <rect x="10" y="3" width="2" height="10" fill="#78350F"/>
+            <rect x="7" y="5" width="2" height="6" fill="#D4D4D8"/>
+          </svg>
+        </div>
+
+        <!-- Blaze's Cream -->
+        <div class="table-item item-blaze" style="--item-color:#FF5A1F;" data-item="3" title="Blaze Cream">
+          <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="5" y="4" width="6" height="8" fill="#F97316"/>
+            <rect x="6" y="3" width="4" height="2" fill="#FACC15"/>
+            <rect x="6" y="7" width="4" height="3" fill="#EA580C"/>
+          </svg>
+        </div>
+
+        <!-- Piglin's Gold -->
+        <div class="table-item item-piglin" style="--item-color:#FBBF24;" data-item="4" title="Gold Ingot">
+          <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="3" y="6" width="10" height="5" fill="#F59E0B"/>
+            <rect x="4" y="5" width="8" height="2" fill="#FDE047"/>
+          </svg>
+        </div>
+
+        <!-- Villager's Emerald -->
+        <div class="table-item item-villager" style="--item-color:#10B981;" data-item="5" title="Emerald">
+          <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="5" y="3" width="6" height="10" fill="#10B981"/>
+            <rect x="6" y="5" width="4" height="6" fill="#34D399"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 6 Icon-Only Seats (Accurate Minecraft 8x8 Face Textures) -->
+      <div class="seat seat-steve active" style="--seat-color:#38BDF8;" data-idx="0" title="Steve">
+        <svg width="30" height="30" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#C6906B"/>
+          <rect width="8" height="2" fill="#422814"/>
+          <rect x="0" y="2" width="1" height="2" fill="#422814"/>
+          <rect x="7" y="2" width="1" height="2" fill="#422814"/>
+          <rect x="1" y="4" width="1" height="1" fill="#FFF"/><rect x="2" y="4" width="1" height="1" fill="#4F46E5"/>
+          <rect x="5" y="4" width="1" height="1" fill="#4F46E5"/><rect x="6" y="4" width="1" height="1" fill="#FFF"/>
+          <rect x="3" y="5" width="2" height="1" fill="#A97352"/>
+          <rect x="2" y="6" width="4" height="2" fill="#6B3E26"/>
+        </svg>
+      </div>
+
+      <div class="seat seat-golem" style="--seat-color:#F43F5E;" data-idx="1" title="Iron Golem">
+        <svg width="30" height="30" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#D6D3D1"/>
+          <rect x="0" y="0" width="8" height="1" fill="#A8A29E"/>
+          <rect x="1" y="2" width="6" height="1" fill="#78350F"/>
+          <rect x="1" y="3" width="1" height="1" fill="#18181B"/><rect x="2" y="3" width="1" height="1" fill="#B91C1C"/>
+          <rect x="5" y="3" width="1" height="1" fill="#B91C1C"/><rect x="6" y="3" width="1" height="1" fill="#18181B"/>
+          <rect x="3" y="4" width="2" height="3" fill="#A8A29E"/>
+        </svg>
+      </div>
+
+      <div class="seat seat-pillager" style="--seat-color:#F9A8D4;" data-idx="2" title="Pillager">
+        <svg width="30" height="30" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#9CA3AF"/>
+          <rect x="0" y="0" width="8" height="1" fill="#71717A"/>
+          <rect x="1" y="2" width="2" height="1" fill="#1F2937"/>
+          <rect x="5" y="2" width="2" height="1" fill="#1F2937"/>
+          <rect x="1" y="3" width="1" height="1" fill="#FFF"/><rect x="2" y="3" width="1" height="1" fill="#10B981"/>
+          <rect x="5" y="3" width="1" height="1" fill="#10B981"/><rect x="6" y="3" width="1" height="1" fill="#FFF"/>
+          <rect x="3" y="4" width="2" height="3" fill="#6B7280"/>
+        </svg>
+      </div>
+
+      <div class="seat seat-blaze" style="--seat-color:#FF5A1F;" data-idx="3" title="Blaze">
+        <svg width="30" height="30" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#FACC15"/>
+          <rect x="0" y="0" width="8" height="2" fill="#FEF08A"/>
+          <rect x="0" y="5" width="8" height="3" fill="#C2410C"/>
+          <rect x="1" y="4" width="1" height="1" fill="#FFF"/><rect x="2" y="4" width="1" height="1" fill="#1C1917"/>
+          <rect x="5" y="4" width="1" height="1" fill="#1C1917"/><rect x="6" y="4" width="1" height="1" fill="#FFF"/>
+        </svg>
+      </div>
+
+      <div class="seat seat-piglin" style="--seat-color:#FBBF24;" data-idx="4" title="Piglin">
+        <svg width="30" height="30" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#E8A89A"/>
+          <rect x="0" y="0" width="8" height="2" fill="#D98A7E"/>
+          <rect x="1" y="3" width="1" height="1" fill="#FFF"/>
+          <rect x="6" y="3" width="1" height="1" fill="#FFF"/>
+          <rect x="2" y="4" width="4" height="3" fill="#D98A7E"/>
+          <rect x="2" y="5" width="1" height="1" fill="#7F1D1D"/>
+          <rect x="5" y="5" width="1" height="1" fill="#7F1D1D"/>
+          <rect x="1" y="6" width="1" height="2" fill="#FEF3C7"/>
+          <rect x="6" y="6" width="1" height="2" fill="#FEF3C7"/>
+        </svg>
+      </div>
+
+      <div class="seat seat-villager" style="--seat-color:#10B981;" data-idx="5" title="Villager">
+        <svg width="30" height="30" viewBox="0 0 8 8" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="#BD8B67"/>
+          <rect x="1" y="2" width="6" height="1" fill="#451A03"/>
+          <rect x="1" y="3" width="1" height="1" fill="#FFF"/><rect x="2" y="3" width="1" height="1" fill="#15803D"/>
+          <rect x="5" y="3" width="1" height="1" fill="#15803D"/><rect x="6" y="3" width="1" height="1" fill="#FFF"/>
+          <rect x="3" y="4" width="2" height="3" fill="#9E6B47"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="advisor-card" id="advisorCard">
+        <div class="advisor-meta">
+          <span class="advisor-role" id="advRole">Execution & Ops</span>
+          <span class="advisor-token" id="advToken">Token: Diamond Sword</span>
+        </div>
+        <div class="advisor-name" id="advName">Steve</div>
+        <div class="advisor-quote" id="advQuote">"Turn the strategy into clear tasks, timelines, and channel-ready assets so the team ships on schedule."</div>
+      </div>
+
+      <div class="verdict-box">
+        <div class="verdict-title">Council recommendation</div>
+        <div class="verdict-text">Pilot one styling Reel and one in-store activation. Review tracked store visits before increasing spend.</div>
+      </div>
+
+      <button class="run-btn" id="runBtn">Next perspective →</button>
+    </div>
+  </div>
+
+  <script>
+    const advisors = [
+      {
+        role: "Execution & Ops",
+        token: "Token: Diamond Sword",
+        name: "Steve",
+        color: "#38BDF8",
+        quote: '"Turn the strategy into clear tasks, timelines, and channel-ready assets so the team ships on schedule."'
+      },
+      {
+        role: "Brand Guard",
+        token: "Token: Poppy",
+        name: "Iron Golem",
+        color: "#F43F5E",
+        quote: '"Protect brand consistency. Require human approval on all external ad spend and creative changes."'
+      },
+      {
+        role: "Competitive Edge",
+        token: "Token: Crossbow",
+        name: "Pillager",
+        color: "#F9A8D4",
+        quote: '"Compare the styling proof on three product pages before choosing a claim for the Reel."'
+      },
+      {
+        role: "Creative Spark",
+        token: "Token: Blaze Cream",
+        name: "Blaze",
+        color: "#FF5A1F",
+        quote: '"Lead with bold hooks and story-driven visuals that actually stop the scroll."'
+      },
+      {
+        role: "Growth & Aggression",
+        token: "Token: Gold Ingot",
+        name: "Piglin",
+        color: "#FBBF24",
+        quote: '"Strike fast on high-intent search and local billboards while competitors are still sleeping."'
+      },
+      {
+        role: "Budget & ROI",
+        token: "Token: Emerald",
+        name: "Villager",
+        color: "#10B981",
+        quote: '"Agree on a test budget for the Reel and pop-up. Compare cost per tracked order before scaling."'
+      }
+    ];
+
+    const seats = document.querySelectorAll(".seat");
+    const items = document.querySelectorAll(".table-item");
+    const card = document.getElementById("advisorCard");
+    const advRole = document.getElementById("advRole");
+    const advToken = document.getElementById("advToken");
+    const advName = document.getElementById("advName");
+    const advQuote = document.getElementById("advQuote");
+    const tableStatus = document.getElementById("tableStatus");
+
+    let currentAdvisor=0;
+    function selectAdvisor(idx) {
+      currentAdvisor=idx;
+      const a = advisors[idx];
+      seats.forEach((s, i) => s.classList.toggle("active", i === idx));
+      items.forEach((it, i) => it.classList.toggle("active", i === idx));
+      card.style.setProperty("--active-color", a.color);
+      advRole.textContent = a.role;
+      seats.forEach((seat,i)=>seat.setAttribute("aria-pressed",String(i===idx)));
+      advToken.textContent = (idx+1)+" / "+advisors.length;
+      advName.textContent = ["Production timing","Brand approval","Competitive positioning","Opening shot","Channel test","Spend limit"][idx];
+      advQuote.textContent = a.quote;
+      tableStatus.textContent = a.role;
+    }
+
+    seats.forEach((s, i) => s.addEventListener("click", () => selectAdvisor(i)));
+    items.forEach((it, i) => it.addEventListener("click", () => selectAdvisor(i)));
+
+    [...seats,...items].forEach((el,i)=>{
+      el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label','Hear '+advisors[i%6].role);
+      el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};
+    });
+    if(window.parent!==window){
+      new ResizeObserver(()=>parent.postMessage({kind:'boardroom-height',height:document.body.offsetHeight},'*')).observe(document.body);
+    }
+    document.getElementById("runBtn").onclick=()=>selectAdvisor((currentAdvisor+1)%advisors.length);
+    selectAdvisor(0);
+  </script>
+</body>
+</html>
