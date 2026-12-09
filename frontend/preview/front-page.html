@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brahmastra — All for one.</title><style>
+:root{--bg:#090909;--ink:#f7f6f2;--muted:#a4a3a2;--line:#343433;--pink:#ffadce;--ease:cubic-bezier(.16,1,.3,1)}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif}button,input{font:inherit}button,a{cursor:pointer;color:inherit}a{text-decoration:none}button{background:none;border:0}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #99d8ff;outline-offset:4px}[hidden]{display:none!important}.wrap{width:min(92%,1440px);margin:auto}header{position:relative;z-index:3;border-bottom:1px solid var(--line)}.strip{height:74px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.05em}.brand img{width:28px;height:28px}.strip nav{display:flex;gap:6px}.strip button,.strip nav a{padding:8px 12px;color:#c8c7c4;font-size:14px}.strip button[aria-expanded=true]{background:#262626;border-radius:18px;color:white}.drawer{position:absolute;top:100%;left:0;width:100%;background:#101010f8;border-bottom:1px solid var(--line);display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease);visibility:hidden}.drawer.open{visibility:visible;grid-template-rows:1fr}.drawer>div{overflow:hidden}.options{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-block:22px}.options a{padding:5px 0}.options small{display:block;color:var(--muted)}
+.hero{text-align:center;padding:clamp(70px,10vw,150px) 0 0}.hero h1{font:900 clamp(38px,13.4vw,216px)/1 "Helvetica Neue Condensed Bold","Arial Narrow",Impact,Arial,sans-serif;letter-spacing:-.067em;margin:0;overflow:hidden}.hero h1 span,.tag span{display:inline-block;animation:enter .95s var(--ease) both;animation-delay:var(--d,0s)}@keyframes enter{from{transform:translateY(112%)}to{transform:translateY(0)}}.tag{overflow:hidden;font:500 clamp(24px,3.3vw,52px)/1.12 "Segoe UI",sans-serif;letter-spacing:-.06em;margin:10px 0 14px}.hero p{margin:0;color:#b5b4b2;font-size:clamp(16px,1.6vw,22px)}
+.composer{position:relative;max-width:590px;margin:47px auto 36px}.bar{background:#faf9f6;color:#171717;border-radius:40px;padding:8px 10px 8px 17px;display:flex;align-items:center;gap:13px;box-shadow:0 3px 22px #0004}.bar img{width:29px;filter:invert(1)}.bar input{width:0;flex:1;background:transparent;border:0;color:#171717;min-height:38px;outline-offset:0}.bar button{border-radius:50%;background:#242424;color:#fff;width:38px;height:38px;font-size:20px}.bar button:disabled{background:#e9e8e5;color:#aaa}.chips{display:flex;justify-content:center;gap:8px;margin:10px auto}.chips button,.pill{font-size:13px;background:#20201f;border:1px solid #363634;border-radius:999px;padding:6px 12px}.channels{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;border-block:1px solid var(--line);padding:25px 0}.channels>div{padding:0 14px;text-align:center}.channels>div+div{border-left:1px solid var(--line)}.label{font:12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--muted)}.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}.pill{display:inline-flex;align-items:center;gap:6px}.pill img{width:19px;height:19px;border-radius:5px}
+section.block{padding:clamp(54px,7vw,100px) 0 0}h2{font:450 clamp(36px,5.5vw,80px)/1.03 "Segoe UI",Arial,sans-serif;letter-spacing:-.073em;margin:0 0 30px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.steps article{border-top:1px solid var(--line);padding-top:15px}.steps h3{font-size:21px;letter-spacing:-.035em;margin:8px 0}.steps p,.about p{color:#b4b4b2;max-width:48ch}.steps small{font:13px Consolas;color:#ffadce}.casegrid{display:grid;grid-template-columns:1.35fr 1fr;gap:5%;align-items:center}.preview{border-radius:26px;background:var(--pink);background-image:radial-gradient(ellipse at 92% 3%,#b9cdf4,transparent 54%),radial-gradient(ellipse at 14% 94%,#f3ced4,transparent 50%),radial-gradient(ellipse at 53% 100%,#efe5bc,transparent 46%);padding:clamp(20px,4vw,58px);color:#212023;transition:background-color .35s}.paper{position:relative;overflow:hidden;background:#fffef9;border:1px solid #d5d2ca;border-radius:13px;padding:22px;box-shadow:0 10px 22px #3a304413}.paper>img{position:absolute;width:120px;right:-14px;top:5px;opacity:.12;pointer-events:none}.paper h3{font-size:clamp(25px,3vw,43px);line-height:1.04;letter-spacing:-.06em;margin:14px 0 8px;position:relative}.paper small,.paper .label{color:#746b75}.paper p{margin:0 0 16px}.row{border-top:1px solid #d8d6d1;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:9px 0;font-size:14px}.casebutton{display:block;text-align:left;width:100%;border-left:2px solid #343434;padding:11px 17px;color:#aaa;font-size:clamp(19px,2vw,30px);letter-spacing:-.045em}.casebutton[aria-pressed=true]{border-color:var(--accent);color:white}.casebutton small{display:none;color:#b5b5b5;font-size:14px;letter-spacing:0;margin-top:3px}.casebutton[aria-pressed=true] small{display:block}.change{animation:fade .35s var(--ease)}@keyframes fade{from{opacity:.35;transform:translateY(5px)}}.about{margin-top:76px;padding:54px 0;border-block:1px solid var(--line)}.about p{font-size:19px}.about a,dialog button{display:inline-block;border-radius:30px;background:#f4f2ee;color:#151515;padding:10px 18px}.end{display:flex;justify-content:space-between;align-items:center;padding:24px 0;color:#aaa}dialog{background:#171717;color:white;border:1px solid #555;border-radius:22px;width:min(480px,92vw);padding:28px}dialog::backdrop{background:#000a}dialog h2{font-size:34px}dialog p{overflow-wrap:anywhere}
+@media(max-width:680px){.strip{height:auto;align-items:flex-start;flex-direction:column;gap:7px;padding:12px 0}.strip nav{width:100%;justify-content:space-between}.strip nav>*{padding:5px!important}.options{grid-template-columns:1fr 1fr}.hero{padding-top:60px}.channels,.steps,.casegrid{grid-template-columns:1fr}.channels{gap:12px;padding:18px 0}.channels>div+div{border:0}.channels>div{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:0}.pills{margin:0;justify-content:flex-end}.casegrid{gap:20px}.steps{gap:12px}.steps p{margin:4px 0}.composer{margin:26px auto}.end{font-size:13px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.hero{position:relative;isolation:isolate;border-radius:clamp(20px,2.2vw,38px);margin:clamp(16px,2vw,32px) 0 28px;padding:clamp(60px,9vw,150px) 4% 56px;min-height:clamp(420px,70svh,840px);display:flex;flex-direction:column;justify-content:center;align-items:center;color:#252730;background:radial-gradient(ellipse 53% 77% at 100% 0%,#b1c8f3 0,transparent 84%),radial-gradient(ellipse 39% 56% at 0 100%,#e9bfc2 0,transparent 90%),radial-gradient(ellipse 48% 38% at 53% 106%,#efe1b5 0,transparent 96%),#f8f7f5}.hero h1{font-size:clamp(34px,10.8vw,172px)}.hero p{color:#575b66}.calendar-art{pointer-events:none;position:absolute;right:2.5%;bottom:4%;width:clamp(80px,16%,225px);opacity:.14;z-index:-1}.hero .composer{width:min(96%,590px);margin:32px auto 0}.bar{border:1px solid #d9d8d6;background:#fffffff0;box-shadow:0 7px 23px #30262215}.bar img{filter:none;height:29px;object-fit:contain}.brand img{object-fit:contain}.chips button{background:#fff9;color:#313136;border-color:#ccc}.hero .tag{margin-top:16px}.steps small{color:#b3dbd6}
+@media(max-width:680px){.hero{min-height:425px;padding-inline:3%}.calendar-art{width:92px;bottom:2%}.hero .composer{margin-top:24px}.hero p{max-width:29ch}}
+
+.strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:86px}.strip>.brand{justify-self:start}.strip nav{position:relative;isolation:isolate;display:flex;align-items:center;gap:2px;width:auto;border-radius:15px;padding:5px;background:#222}.strip nav>*{white-space:nowrap}.strip nav button[aria-expanded=true]{background:transparent}.strip nav:before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:var(--nav-w,0px);transform:translateX(var(--nav-x,0px));background:#383838;border-radius:10px;opacity:var(--nav-on,0);transition:transform .2s var(--ease),width .2s var(--ease),opacity .18s;z-index:-1}.drawer{transition:grid-template-rows .35s var(--ease),visibility 0s linear .35s}.drawer.open{transition-delay:0s}.strip button,.strip nav a{min-height:40px;display:inline-flex;align-items:center}
+@media(max-width:740px){.strip{height:auto;display:flex;flex-direction:column;gap:10px;padding:12px 0}.strip nav{align-self:center;max-width:100%;gap:0}.strip nav>*{min-height:40px;padding:5px 8px!important}.strip>.brand{align-self:flex-start}}
+@media(max-width:390px){.strip nav{font-size:12px;padding:3px}.strip nav button,.strip nav a{font-size:12px;padding:5px!important}}
+.hero{overflow:hidden}.balloon-art{position:absolute;pointer-events:none;z-index:-1;width:clamp(125px,20%,285px);left:-2.2%;bottom:5%;opacity:.34;transform:rotate(-9deg)}.strip nav button,.strip nav a{font-weight:700}.block h2,.about h2,.block>p.label,.about{text-align:center}.about p{margin:16px auto 26px}.block h2,.about h2{font-family:"Segoe UI",Arial,sans-serif;font-weight:450}.options{max-width:940px}.options a{display:flex;align-items:center;gap:12px;border-radius:12px;padding:10px;font-weight:650}.options a:hover,.options a:focus-visible{background:#262626}.options small{font-weight:400}.mini-icon{width:18px;height:18px;flex:none;display:inline-grid;place-items:center}.mini-icon svg,.mini-icon img{width:100%;height:100%;object-fit:contain}.options .mini-icon{width:35px;height:35px;border-radius:10px;padding:8px;background:#272729;color:#ffadce}.options a:nth-child(3n+2) .mini-icon{color:#9adad2}.options a:nth-child(3n) .mini-icon{color:#aad2ff}.options.solutions{grid-template-columns:repeat(3,max-content);justify-content:center}.solutions a{border:1px solid #353537;background:#202020;border-radius:99px;padding:5px 17px 5px 5px}.solutions .mini-icon{border-radius:50%}.pill .mini-icon{color:#b6cfcb}.pill{line-height:1.25}.options .mini-icon:has(img){padding:3px}
+@media(max-width:680px){.balloon-art{width:clamp(88px,23%,145px);bottom:auto;top:-6%;left:-3%;opacity:.34}.options.solutions{grid-template-columns:repeat(2,max-content)}.options a{gap:7px}.block h2{font-size:clamp(33px,8vw,52px)}}
+.strip .nav-brand img{width:clamp(98px,10vw,150px);height:auto;display:block;mix-blend-mode:screen}
+.hero-clouds{position:absolute;z-index:-1;pointer-events:none;width:clamp(160px,23%,360px);height:auto;bottom:25%;left:1%;opacity:.59}
+@media(max-width:700px){.hero-clouds{width:30%;min-width:95px;left:4%;top:2%;bottom:auto}}
+:root{--accent:#d0afff}header{background:#101012fa;box-shadow:0 6px 18px #0002}.enquire,.tool-link{border:1px solid #645e69;border-radius:999px;padding:8px 15px;justify-self:end}.strip nav a:hover,.strip button:hover,.strip [aria-current],.strip button[aria-expanded=true]{color:var(--accent);text-decoration:underline;text-underline-offset:5px}.hero h1{font-size:clamp(62px,10.8vw,172px);padding-bottom:.08em}.hero p{margin-top:12px}.channels .pillar{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 18px;text-align:center}.pillar .mini-icon{width:24px;height:24px;color:#cdb2f8}.pillar:nth-child(2) .mini-icon{color:#ffb3d1}.pillar:nth-child(3) .mini-icon{color:#ade3cb}.pillar h3,.pillar p{margin:0}.pillar p{color:#bbb6c1;font-size:15px}.steps{grid-template-columns:repeat(4,1fr)}.steps small{color:#f4ce6a}.kicker{display:flex;justify-content:center;margin:0 auto 14px;text-align:center;font-size:13px;letter-spacing:.16em;font-weight:700}.kicker i{display:inline-block;font-style:normal;color:#f8d478}.kicker i:nth-child(1),.kicker i:last-child{transform:translateY(3px)}.kicker i:first-child{rotate:-9deg}.kicker i:last-child{rotate:9deg}.tiles i{color:#fff3dd;background:#47305a;padding:1px 3px}.casegrid{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}.tool-link{display:inline-block;margin-top:14px;font-size:14px}.casebutton .mini-icon{vertical-align:middle;color:#cfafff}.faq{max-width:780px;margin:auto}.faq details{border-bottom:1px solid #36343a;padding:17px 0}.faq summary{cursor:pointer;font-size:19px}.faq a{display:inline-block;margin-top:20px;color:#d6bcff}.about a{background:transparent;border:1px solid #685e70;color:#eee}.strip nav a:focus-visible,.casebutton:focus-visible{outline-color:#d0afff}
+@media(max-width:740px){.strip{display:grid;grid-template-columns:1fr auto;gap:10px}.strip nav{grid-row:2;grid-column:1/-1;justify-self:center}.enquire{grid-area:1/2}.steps{grid-template-columns:1fr 1fr}.casegrid{gap:10px}}@media(max-width:680px){.casegrid{display:block}.preview{margin:9px 0 18px}.channels .pillar{grid-template-columns:28px 1fr;text-align:left;justify-items:start}.pillar p{grid-column:2}.steps{grid-template-columns:1fr}.hero .composer{width:94%}}
+.tour-title{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.4vw,20px)}
+.tour-title svg{width:clamp(24px,3vw,39px);color:#edce88;align-self:flex-start}.tour-title svg:last-child{transform:scaleX(-1)}
+.tour-frame{display:block;width:100%;height:570px;border:0;background:#090909}
+.check-label{display:inline-block;transform:rotate(-3deg);padding:2px 9px;background:#423251;color:#fff1df;letter-spacing:.08em;border-radius:5px}
+.bar button{display:grid;place-items:center;flex:none;background:#2069eb;color:white;box-shadow:inset 0 1px 1px #ffffff55}
+.bar button:disabled{background:#4879c9;color:white;opacity:.8}.bar button:enabled:hover{background:#145bd4}
+.strip nav{background:transparent;border-radius:999px;gap:5px}.strip nav:before{display:none}
+.strip nav>a,.strip nav>button,.strip nav>button[aria-expanded=true]{justify-content:center;background:#232222;border:1px solid #ffffff12;border-radius:999px;box-shadow:inset 0 1px 2px #ffffff0c;transition:transform .38s cubic-bezier(.2,.9,.24,1.2),background .25s,box-shadow .25s}
+.strip nav>:is(:hover,:focus-visible,[aria-expanded=true],[aria-current]){background:#353039;transform:translateY(-2px) scale(1.045);box-shadow:inset 0 1px 2px #ffffff24,0 4px 10px #0003;color:#ecdfff}
+.strip nav>*:active{transform:scale(.96)}@media(max-width:680px){.tour-frame{height:525px}.strip nav{gap:3px}}
+.check-label{background:#ffdb5d;color:#292218}.enquire,.about a[href="enquiry.html"]{background:#e8dcfa;border:1px solid #cdb6ea;color:#291c37;font-weight:650;box-shadow:inset 0 1px #fff9}.enquire:hover,.about a[href="enquiry.html"]:hover{background:#f6eaff}.options.solutions{max-width:960px;grid-template-columns:repeat(3,minmax(0,1fr))}.options.solutions a{border-radius:14px;padding:10px}.options small{font-size:12px;white-space:normal}@media(max-width:680px){.options.solutions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><link rel="stylesheet" href="footer.css"><link rel="stylesheet" href="editorial.css"><link rel="stylesheet" href="finish.css"></head><body><header id="top"><div class="strip wrap"><a class="brand nav-brand" href="#top"><img alt="Brahmastra home" src="nav-wordmark.svg"></a><nav aria-label="Main"><a href="#features">Features</a><a href="dashboard.html">Dashboard</a><a href="about.html">About</a></nav><a class="enquire" href="enquiry.html">Get in touch ↗</a></div></header>
+<main class="wrap"><section class="hero"><svg class="hero-clouds" aria-hidden="true" viewBox="0 0 240 150" fill="white" stroke="#b2adc3" stroke-width="1.2"><path d="M10 66c-10-1-9-14 2-15 0-11 12-17 21-12 8-18 34-16 40 4 10-4 20 2 20 10 15-1 19 13 6 14Z"/><path d="M133 117c-11 0-12-14 0-15 3-12 15-15 24-10 8-19 34-15 38 3 14-3 24 4 23 13 13 0 15 10 2 10Z"/></svg><img class="balloon-art" src="hero-balloon.png" alt=""><img class="calendar-art" src="hero-calendar.png" alt=""><h1><span>All</span> <span style="--d:.06s">for</span> <span style="--d:.12s">one</span></h1><p>Marketing, content, and knowledge in one command center.</p><div class="composer"><form class="bar"><img src="brand-ink.png" alt=""><input aria-label="Describe your business or enter your website" maxlength="400" placeholder="Let’s talk biz…"><button disabled aria-label="Start brand brief"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><div class="chips" hidden><button data-mode="site">I have a website</button><button data-mode="idea">I don’t</button></div></div></section><a class="launch-link" href="dashboard.html#campaigns/launch-overview"><img src="offrack-cover.jpg" alt=""><span><small>Inside the workspace</small><strong>The styling edit</strong><span>Follow a sample accessories campaign from brief to results.</span></span><b>Explore campaign ↗</b></a><section class="channels" aria-label="Product capabilities"><div class="pillar" data-icon="target"><h3>Marketing</h3><p>Choose your audience, channels, and budget.</p></div><div class="pillar" data-icon="pen"><h3>Content</h3><p>Turn ideas into scripts, posts, and creator briefs.</p></div><div class="pillar" data-icon="book"><h3>Knowledge</h3><p>Bring brand context, research, and sources together.</p></div></section>
+<section class="block" id="how"><h2 class="tour-title"><svg aria-hidden="true" viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4c12 0 20 17 9 15-9-2 0-13 11-6 5 3 6 9 17 11m-6-6 7 6-8 3"/></svg>How it works<svg aria-hidden="true" viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4c12 0 20 17 9 15-9-2 0-13 11-6 5 3 6 9 17 11m-6-6 7 6-8 3"/></svg></h2><iframe class="tour-frame" title="How it works · four interactive steps" loading="lazy" src="../how-it-works-preview.html?embedded"></iframe></section><section class="block" id="features"><div class="kicker"><span class="check-label">Check this out</span></div><h2>Features</h2><div class="casegrid"><div class="preview"><article class="paper" aria-live="polite"></article></div><div id="cases" aria-label="Choose a feature"></div></div></section>
+<section class="block faq"><h2>Before you begin</h2><details><summary>Can I start without a website?</summary><p>Yes. Enter a business goal in the hero to start your brief.</p></details><details><summary>Can a plan include offline marketing?</summary><p>Digital ads and traditional placements share a campaign budget and calendar.</p></details><details><summary>Who reviews the content?</summary><p>A workspace reviewer approves the script before scheduling.</p></details><a href="about.html#faq">About & all FAQs ↗</a></section>
+<section class="about"><h2>Interested in the project?</h2><a href="enquiry.html">Get in touch ↗</a></section></main><footer class="mc-footer">
+    <div class="scene-wrap">
+      <svg class="scene-svg" aria-hidden="true" viewBox="0 0 800 180" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges">
+        <!-- Distant Silhouette Hills (Background depth) -->
+        <path d="M0 180 L0 148 L120 148 L120 138 L240 138 L240 152 L420 152 L420 132 L580 132 L580 146 L700 146 L700 136 L800 136 L800 180 Z" fill="#211224" opacity="0.55"/>
+
+        <!-- Ground Shadows -->
+        <rect x="48" y="176" width="28" height="4" fill="#1A0E1C" opacity="0.5"/>
+        <rect x="356" y="176" width="48" height="4" fill="#1A0E1C" opacity="0.5"/>
+        <rect x="572" y="176" width="24" height="4" fill="#1A0E1C" opacity="0.5"/>
+        <rect x="630" y="176" width="70" height="4" fill="#1A0E1C" opacity="0.5"/>
+
+        <!-- Twinkling Evening Stars -->
+        <rect class="star" x="70" y="18" width="4" height="4" fill="#FFF8D6"/>
+        <rect class="star-2" x="195" y="12" width="4" height="4" fill="#FFF8D6"/>
+        <rect class="star" x="340" y="24" width="3" height="3" fill="#FFF8D6"/>
+        <rect class="star-2" x="490" y="14" width="4" height="4" fill="#FFF8D6"/>
+        <rect class="star" x="620" y="22" width="3" height="3" fill="#FFF8D6"/>
+
+        <!-- Pixel Clouds -->
+        <g fill="#FFFFFF" opacity="0.16">
+          <rect x="110" y="26" width="54" height="10"/>
+          <rect x="122" y="18" width="30" height="8"/>
+          <rect x="290" y="34" width="66" height="10"/>
+          <rect x="306" y="26" width="34" height="8"/>
+        </g>
+
+        <!-- Blocky Evening Sunset Sun (Left, matching sketch) -->
+        <g transform="translate(46, 28)">
+          <rect x="0" y="0" width="36" height="36" fill="#FF9E44" opacity="0.35"/>
+          <rect x="5" y="5" width="26" height="26" fill="#FFD166"/>
+          <rect x="10" y="10" width="16" height="16" fill="#FFF3B0"/>
+        </g>
+
+        <!-- Bee (Near the flowers, gentle hover, cute Minecraft bee eyes) -->
+        <g transform="translate(152, 124)">
+          <g class="bee">
+            <g class="bee-wing">
+              <rect x="6" y="-8" width="8" height="8" fill="#E0F7FA" opacity="0.9"/>
+              <rect x="14" y="-6" width="6" height="6" fill="#B2EBF2" opacity="0.9"/>
+            </g>
+            <!-- Stinger -->
+            <rect x="-3" y="6" width="3" height="3" fill="#2B2118"/>
+            <!-- Body + Stripes + Shading -->
+            <rect x="0" y="0" width="24" height="16" fill="#FFD13B"/>
+            <rect x="0" y="12" width="24" height="4" fill="#EAB308"/>
+            <rect x="5" y="0" width="4" height="16" fill="#2B2118"/>
+            <rect x="13" y="0" width="4" height="16" fill="#2B2118"/>
+            <!-- Cute Minecraft Blue Eye + Blush -->
+            <rect x="19" y="4" width="4" height="4" fill="#38BDF8"/>
+            <rect x="21" y="5" width="2" height="2" fill="#0F172A"/>
+            <rect x="18" y="9" width="3" height="2" fill="#FB7185"/>
+          </g>
+        </g>
+
+        <!-- Creeper (Detailed Minecraft pixel texture, standing on grass) -->
+        <g transform="translate(52, 114)">
+          <g class="creeper">
+            <!-- Head -->
+            <rect x="4" y="0" width="20" height="20" fill="#4CA64C"/>
+            <rect x="4" y="0" width="6" height="4" fill="#5BB85B"/>
+            <rect x="16" y="2" width="6" height="4" fill="#3D8E3D"/>
+            <rect x="7" y="4" width="4" height="4" fill="#1B3B1B"/>
+            <rect x="17" y="4" width="4" height="4" fill="#1B3B1B"/>
+            <rect x="12" y="8" width="4" height="4" fill="#1B3B1B"/>
+            <rect x="9" y="12" width="10" height="4" fill="#1B3B1B"/>
+            <rect x="9" y="15" width="3" height="3" fill="#1B3B1B"/>
+            <rect x="16" y="15" width="3" height="3" fill="#1B3B1B"/>
+            <!-- Body -->
+            <rect x="6" y="20" width="16" height="26" fill="#3D8E3D"/>
+            <rect x="6" y="20" width="5" height="6" fill="#5BB85B"/>
+            <rect x="15" y="24" width="5" height="6" fill="#4CA64C"/>
+            <rect x="9" y="32" width="6" height="6" fill="#70C870"/>
+            <rect x="14" y="38" width="6" height="6" fill="#2E702E"/>
+            <!-- Feet -->
+            <rect x="4" y="46" width="8" height="20" fill="#2E702E"/>
+            <rect x="6" y="56" width="4" height="6" fill="#1B3B1B"/>
+            <rect x="16" y="46" width="8" height="20" fill="#2E702E"/>
+            <rect x="18" y="56" width="4" height="6" fill="#1B3B1B"/>
+          </g>
+        </g>
+
+        <!-- Tall Grass & Flowers (Left & Center) -->
+        <g transform="translate(108, 156)">
+          <!-- Grass clump 1 -->
+          <rect x="0" y="10" width="4" height="14" fill="#588C38"/>
+          <rect x="5" y="4" width="4" height="20" fill="#70B046"/>
+          <rect x="10" y="12" width="4" height="12" fill="#588C38"/>
+          <!-- Red Poppy -->
+          <rect x="52" y="10" width="3" height="14" fill="#4C822E"/>
+          <rect x="47" y="0" width="13" height="10" fill="#E63946"/>
+          <rect x="51" y="3" width="5" height="4" fill="#1D1D1D"/>
+          <!-- Yellow Dandelion -->
+          <rect x="104" y="12" width="3" height="12" fill="#4C822E"/>
+          <rect x="99" y="2" width="13" height="10" fill="#FFD166"/>
+          <!-- Grass clump 2 -->
+          <rect x="145" y="12" width="4" height="12" fill="#588C38"/>
+          <rect x="150" y="6" width="4" height="18" fill="#70B046"/>
+          <!-- Pink Tulip -->
+          <rect x="340" y="12" width="3" height="12" fill="#4C822E"/>
+          <rect x="336" y="2" width="11" height="10" fill="#F48FB1"/>
+          <!-- Extra Grass & Flowers -->
+          <rect x="190" y="10" width="4" height="14" fill="#588C38"/>
+          <rect x="195" y="6" width="4" height="18" fill="#70B046"/>
+          <rect x="220" y="12" width="3" height="12" fill="#4C822E"/>
+          <rect x="216" y="4" width="10" height="8" fill="#60A5FA"/>
+          <rect x="380" y="12" width="4" height="12" fill="#588C38"/>
+          <rect x="420" y="10" width="3" height="14" fill="#4C822E"/>
+          <rect x="416" y="2" width="10" height="8" fill="#FFD166"/>
+          <rect x="455" y="8" width="4" height="16" fill="#70B046"/>
+        </g>
+
+        <!-- Cow (Center, strolling & grazing) -->
+        <g transform="translate(360, 128)">
+          <g class="cow-walk">
+            <rect x="0" y="12" width="40" height="22" fill="#5C4438"/>
+          <rect x="8" y="15" width="10" height="10" fill="#EDEDED"/>
+          <rect x="25" y="20" width="9" height="8" fill="#EDEDED"/>
+          <rect x="3" y="34" width="7" height="18" fill="#4A362C"/>
+          <rect x="30" y="34" width="7" height="18" fill="#4A362C"/>
+          <g class="cow-head">
+            <rect x="35" y="4" width="18" height="18" fill="#5C4438"/>
+            <rect x="35" y="1" width="4" height="4" fill="#D4D4D8"/>
+            <rect x="49" y="1" width="4" height="4" fill="#D4D4D8"/>
+            <!-- Calm, Chill Minecraft Cow Eyes -->
+            <rect x="38" y="8" width="3" height="3" fill="#2B1B17"/>
+            <rect x="38" y="8" width="1" height="1" fill="#FFFFFF"/>
+            <rect x="47" y="8" width="3" height="3" fill="#2B1B17"/>
+            <rect x="47" y="8" width="1" height="1" fill="#FFFFFF"/>
+            <!-- Snout + Nostrils -->
+            <rect x="39" y="14" width="10" height="6" fill="#E5B3A6"/>
+            <rect x="41" y="16" width="2" height="2" fill="#8C5A4F"/>
+            <rect x="45" y="16" width="2" height="2" fill="#8C5A4F"/>
+          </g>
+          </g>
+        </g>
+
+        <!-- Tamed Dog (Happy, wagging tail in front of Technoblade) -->
+        <g transform="translate(574, 146)">
+          <!-- Wagging Tail -->
+          <rect class="dog-tail" x="-8" y="16" width="10" height="4" fill="#D4D4D8"/>
+          <!-- Sitting Body -->
+          <rect x="0" y="12" width="16" height="14" fill="#E5E7EB"/>
+          <rect x="12" y="18" width="6" height="16" fill="#D4D4D8"/>
+          <rect x="2" y="26" width="5" height="8" fill="#D4D4D8"/>
+          <!-- Red Tamed Collar -->
+          <rect x="6" y="10" width="12" height="3" fill="#EF4444"/>
+          <!-- Dog Head -->
+          <rect x="6" y="-2" width="14" height="12" fill="#F3F4F6"/>
+          <!-- Ears -->
+          <rect x="6" y="-6" width="4" height="4" fill="#9CA3AF"/>
+          <rect x="16" y="-6" width="4" height="4" fill="#9CA3AF"/>
+          <!-- Happy Eyes + Snout -->
+          <rect x="10" y="2" width="2" height="2" fill="#111"/>
+          <rect x="16" y="2" width="2" height="2" fill="#111"/>
+          <rect x="14" y="5" width="6" height="4" fill="#D1D5DB"/>
+          <rect x="18" y="5" width="2" height="2" fill="#111"/>
+          <!-- Little Happy Heart -->
+          <g class="heart-pop" transform="translate(10, -16)">
+            <rect x="0" y="0" width="2" height="2" fill="#F43F5E"/>
+            <rect x="4" y="0" width="2" height="2" fill="#F43F5E"/>
+            <rect x="0" y="2" width="6" height="2" fill="#F43F5E"/>
+            <rect x="2" y="4" width="2" height="2" fill="#F43F5E"/>
+          </g>
+        </g>
+
+        <!-- Cherry Blossom Tree + Beehive + Technoblade (Right) -->
+        <g transform="translate(590, 24)">
+          <!-- Textured Cherry Bark Trunk & Branches -->
+          <rect x="82" y="66" width="22" height="90" fill="#4E3134"/>
+          <rect x="86" y="72" width="4" height="24" fill="#3B2225"/>
+          <rect x="96" y="96" width="4" height="30" fill="#3B2225"/>
+          <rect x="88" y="128" width="4" height="18" fill="#5E3C40"/>
+          <rect x="62" y="80" width="22" height="12" fill="#4E3134"/>
+          <rect x="102" y="72" width="20" height="12" fill="#4E3134"/>
+
+          <!-- Layered Minecraft Cherry Blossom Leaf Clusters -->
+          <rect x="28" y="22" width="116" height="52" fill="#F48FB1"/>
+          <rect x="42" y="6" width="88" height="28" fill="#F8BBD0"/>
+          <rect x="14" y="36" width="38" height="34" fill="#EC6F98"/>
+          <rect x="116" y="32" width="42" height="36" fill="#EC6F98"/>
+          <rect x="56" y="18" width="54" height="18" fill="#FCE4EC"/>
+          <!-- Leaf block pixel texture -->
+          <rect x="34" y="28" width="10" height="10" fill="#D85A85"/>
+          <rect x="70" y="12" width="12" height="10" fill="#FCE4EC"/>
+          <rect x="98" y="26" width="10" height="10" fill="#D85A85"/>
+          <rect x="52" y="48" width="12" height="10" fill="#F8BBD0"/>
+          <rect x="122" y="42" width="10" height="10" fill="#F8BBD0"/>
+          <rect x="20" y="44" width="10" height="10" fill="#F48FB1"/>
+
+          <!-- Beehive hanging on left branch -->
+          <g transform="translate(44, 74)">
+            <rect x="0" y="0" width="18" height="18" fill="#D49B35"/>
+            <rect x="0" y="5" width="18" height="2" fill="#A67421"/>
+            <rect x="0" y="12" width="18" height="2" fill="#A67421"/>
+            <rect x="7" y="7" width="4" height="4" fill="#3B2710"/>
+          </g>
+
+          <!-- Technoblade resting against the tree trunk, enjoying sunset -->
+          <g transform="translate(46, 120)">
+            <!-- Royal Red Cape -->
+            <rect x="16" y="12" width="16" height="24" fill="#991B1B"/>
+            <!-- White Fluffy Royal Collar -->
+            <rect x="2" y="10" width="18" height="5" fill="#F3F4F6"/>
+            <!-- Royal Red Coat -->
+            <rect x="2" y="15" width="16" height="18" fill="#DC2626"/>
+            <rect x="8" y="15" width="4" height="18" fill="#FBBF24"/>
+            <!-- Sitting Legs -->
+            <rect x="-10" y="27" width="14" height="8" fill="#F4A7B9"/>
+            <rect x="-12" y="29" width="4" height="6" fill="#292524"/>
+            <!-- Iconic Pig Head -->
+            <rect x="0" y="-8" width="20" height="18" fill="#F4A7B9"/>
+            <!-- Calm, peaceful closed eyes (enjoying the sunset) -->
+            <rect x="2" y="-1" width="4" height="2" fill="#6D3142"/>
+            <rect x="14" y="-1" width="4" height="2" fill="#6D3142"/>
+            <!-- Snout + Nostrils -->
+            <rect x="6" y="2" width="8" height="6" fill="#F9C6D2"/>
+            <rect x="7" y="4" width="2" height="2" fill="#9D4E63"/>
+            <rect x="11" y="4" width="2" height="2" fill="#9D4E63"/>
+            <!-- Gold Crown with Jewels -->
+            <rect x="0" y="-14" width="20" height="6" fill="#FBBF24"/>
+            <rect x="0" y="-18" width="4" height="4" fill="#FBBF24"/>
+            <rect x="8" y="-18" width="4" height="4" fill="#FBBF24"/>
+            <rect x="16" y="-18" width="4" height="4" fill="#FBBF24"/>
+            <rect x="9" y="-12" width="2" height="2" fill="#EF4444"/>
+            <rect x="3" y="-12" width="2" height="2" fill="#3B82F6"/>
+            <rect x="15" y="-12" width="2" height="2" fill="#10B981"/>
+          </g>
+
+          <!-- Falling Cherry Blossom Petals -->
+          <rect class="petal-1" x="34" y="58" width="5" height="4" fill="#F8BBD0"/>
+          <rect class="petal-2" x="92" y="48" width="4" height="4" fill="#F48FB1"/>
+          <rect class="petal-3" x="128" y="62" width="5" height="4" fill="#FCE4EC"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="ground-bar">
+      <div class="footer-inner">
+        <div class="brand-pixel">BRAHMASTRA</div>
+        <nav class="footer-links" aria-label="Footer"><a href="#features">Features</a><a href="dashboard.html">Dashboard</a><a href="about.html">About &amp; FAQ</a><a href="enquiry.html">Get in touch</a><a href="#top">Back to top ↑</a></nav>
+      </div>
+    </div>
+  </footer><script>const paths={"strategy": "M3 19l7-7 4 3 7-10 M15 5h6v6", "research": "M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0", "people": "M2 21v-2a5 5 0 0 1 10 0v2 M7 13a4 4 0 1 1 0-8 4 4 0 0 1 0 8 M15 7a4 4 0 0 1 0 8 M15 17q6 0 6 5", "pen": "M4 16L16 4l4 4L8 20l-5 1z M14 6l4 4", "chart": "M3 3v17h18 M7 16v-4 M12 16V7 M17 16v-7", "check": "M12 2l8 3v7q0 6-8 10-8-4-8-10V5z M8 12l3 3 5-6", "board": "M2 4h20v12H2z M8 16v5 M16 16v5", "news": "M3 4h17v16H3z M6 8h10 M6 12h4v4H6z M13 13h4 M13 16h4", "radio": "M4 8l14-6 M3 8h18v12H3z M6 12h7 M16 13a2 2 0 1 0 .1 0", "date": "M3 6h18v15H3z M3 10h18 M7 3v5 M17 3v5", "geo": "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z", "link": "M10 14l4-4 M8 16l-1 1a3.5 3.5 0 0 1-5-5l5-5q3-3 6 0 M16 8l1-1a3.5 3.5 0 0 1 5 5l-5 5q-3 3-6 0", "home": "M2 11l10-9 10 9 M5 10v12h14V10 M10 22v-7h4v7", "cup": "M3 6h13v9a6 6 0 0 1-12 0z M16 8h2a3 3 0 0 1 0 6h-2 M3 22h16", "shirt": "M8 3l-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4q-4 5-8 0", "code": "M8 6l-6 6 6 6 M16 6l6 6-6 6", "camera": "M2 7h5l2-3h6l2 3h5v13H2z M15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0", "reddit": "M4 13q-3-5 1-5l2 1q5-3 10 0l2-1q4 0 1 5c0 8-16 8-16 0z M12 8l2-5 4 1 M8 12h1 M15 12h1 M9 15q3 3 6 0"};
+function icon(key){return '<span class="mini-icon" aria-hidden="true">'+(paths[key]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>':'<img alt="" src="app-marks/'+key+'.webp">')+'</span>'}
+paths.target='M12 2a10 10 0 1 0 .01 0 M12 6a6 6 0 1 0 .01 0 M12 10a2 2 0 1 0 .01 0';paths.book='M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14';</script><script src="landing.js"></script></body></html>

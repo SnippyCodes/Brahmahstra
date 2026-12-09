@@ -1,0 +1,9 @@
+.enquiry-layout{width:min(1150px,94%);margin:clamp(24px,5vw,70px) auto;display:grid;grid-template-columns:.95fr 1.05fr;gap:clamp(24px,5vw,64px);padding:0}
+.enquiry-intro{isolation:isolate;position:relative;overflow:hidden;background:#e3d5fb;color:#261d30;padding:clamp(24px,4vw,52px);border-radius:26px;min-height:510px}
+.note-tag{display:inline-block;padding:3px 10px;background:#ffdd80;border-radius:4px;transform:rotate(-3deg);font-size:13px;font-weight:700}
+.enquiry-intro h1{margin:28px 0 18px;font:750 clamp(70px,8vw,116px)/.84 Arial,sans-serif;letter-spacing:-.085em}.enquiry-intro h1 span{color:#935bbb}.enquiry-intro p{max-width:28ch;font-size:18px}
+.envelope{position:absolute;right:14%;bottom:8%;width:53%;aspect-ratio:1.62;transform:rotate(-10deg);background:#af8ed3;border:2px solid #36263c;box-shadow:5px 6px #36263c;border-radius:7px}
+.envelope:after{content:"";position:absolute;inset:0;background:linear-gradient(30deg,#f3b663,#ffe6a4);clip-path:polygon(0 0,50% 53%,100% 0,100% 100%,0 100%)}
+.letter{position:absolute;inset:-22% 9% 24%;background:repeating-linear-gradient(#fff8e8 0 19px,#dfd4be 19px 20px);border:1px solid #8a7a75;transform:rotate(6deg)}
+#enquiry{align-content:start;padding:clamp(20px,3vw,40px);gap:18px}#enquiry h2{font:650 32px/1.1 "Segoe UI",sans-serif;letter-spacing:-.05em;margin:0 0 5px}.contact-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}#enquiry label{font-size:14px;font-weight:600}#enquiry input{width:100%}#enquiry label small{font-weight:400;display:inline}#enquiry .primary{border-radius:99px;background:#ffdd80;color:#251d19}#status:empty{display:none}
+@media(max-width:760px){.enquiry-layout{grid-template-columns:1fr}.enquiry-intro{min-height:235px}.enquiry-intro h1{font-size:60px}.enquiry-intro p{max-width:65%;font-size:15px}.envelope{width:24%;right:7%;bottom:20%}.contact-fields{grid-template-columns:1fr}}

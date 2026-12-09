@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brahmastra — Minecraft Pixel Footer Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000000;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow-x: hidden;
+    }
+
+    .spacer {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      color: rgba(255,255,255,0.35);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .mc-footer {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      /* Dithered twilight plum sky inspired by Jam.dev */
+      background: linear-gradient(
+        180deg,
+        #000000 0%,
+        #160e1c 22%,
+        #2b1a30 55%,
+        #4a2a42 82%,
+        #68384c 100%
+      );
+    }
+
+    .scene-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1200px;
+      height: 260px;
+      margin: 0 auto;
+    }
+
+    .scene-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Smooth, fluid animations */
+    @keyframes beeHover {
+      0% { transform: translate(0, 0); }
+      33% { transform: translate(-10px, -6px); }
+      66% { transform: translate(-20px, -2px); }
+      100% { transform: translate(0, 0); }
+    }
+    @keyframes wingFlap {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.35); }
+    }
+    @keyframes creeperBob {
+      0% { transform: translate(0, 0); opacity: 1; }
+      75% { transform: translate(-85px, -1.5px); opacity: 1; }
+      90% { transform: translate(-110px, 0); opacity: 0; }
+      91% { transform: translate(20px, 0); opacity: 0; }
+      100% { transform: translate(0, 0); opacity: 1; }
+    }
+    @keyframes cowWalk {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-26px, -1px); }
+    }
+    @keyframes cowHead {
+      0%, 40%, 100% { transform: translateY(0) rotate(0deg); }
+      55%, 75% { transform: translateY(9px) rotate(12deg); }
+      65% { transform: translateY(11px) rotate(15deg); }
+    }
+    @keyframes petalFall1 {
+      0% { transform: translate(0, -10px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translate(-28px, 130px); opacity: 0; }
+    }
+    @keyframes petalFall2 {
+      0% { transform: translate(0, -6px); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translate(-18px, 125px); opacity: 0; }
+    }
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.9; }
+    }
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(18deg); }
+    }
+    @keyframes heartFloat {
+      0%, 100% { transform: translateY(0); opacity: 0.65; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .bee { animation: beeHover 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+    .bee-wing { transform-box: fill-box; transform-origin: center bottom; animation: wingFlap 0.16s ease-in-out infinite; }
+    .creeper { animation: creeperBob 11s linear infinite; }
+    .cow-walk { animation: cowWalk 9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+    .cow-head { transform-box: fill-box; transform-origin: left center; animation: cowHead 6s ease-in-out infinite; }
+    .petal-1 { animation: petalFall1 4.8s linear infinite; }
+    .petal-2 { animation: petalFall2 5.6s linear infinite 1.4s; }
+    .petal-3 { animation: petalFall1 6.2s linear infinite 2.8s; }
+    .star { animation: starTwinkle 3s ease-in-out infinite; }
+    .star-2 { animation: starTwinkle 4.2s ease-in-out infinite 1.2s; }
+    .dog-tail { transform-box: fill-box; transform-origin: left bottom; animation: tailWag 0.45s ease-in-out infinite; }
+    .heart-pop { animation: heartFloat 2s ease-in-out infinite; }
+
+    /* Minecraft Grass & Dirt Ground */
+    .ground-bar {
+      background-color: #4e3322;
+      background-image:
+        radial-gradient(#3b2416 15%, transparent 16%),
+        radial-gradient(#6b4731 15%, transparent 16%);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      border-top: 10px solid #588c38;
+      box-shadow: inset 0 6px 0 #3f6d26;
+      padding: 20px 24px 26px;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-pixel {
+      font-family: 'Silkscreen', monospace;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: #fff;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: rgba(255,255,255,0.72);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: #FFE066; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bee, .bee-wing, .creeper, .cow-head, .petal-1, .petal-2, .petal-3, .star, .star-2 {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="spacer">Scroll down — Minecraft Evening Sunset Footer Preview</div>
+
+  <footer class="mc-footer">
+    <div class="scene-wrap">
+      <svg class="scene-svg" viewBox="0 0 800 180" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges">
+        <!-- Distant Silhouette Hills (Background depth) -->
+        <path d="M0 180 L0 148 L120 148 L120 138 L240 138 L240 152 L420 152 L420 132 L580 132 L580 146 L700 146 L700 136 L800 136 L800 180 Z" fill="#211224" opacity="0.55"/>
+
+        <!-- Ground Shadows -->
+        <rect x="48" y="176" width="28" height="4" fill="#1A0E1C" opacity="0.5"/>
+        <rect x="356" y="176" width="48" height="4" fill="#1A0E1C" opacity="0.5"/>
+        <rect x="572" y="176" width="24" height="4" fill="#1A0E1C" opacity="0.5"/>
+        <rect x="630" y="176" width="70" height="4" fill="#1A0E1C" opacity="0.5"/>
+
+        <!-- Twinkling Evening Stars -->
+        <rect class="star" x="70" y="18" width="4" height="4" fill="#FFF8D6"/>
+        <rect class="star-2" x="195" y="12" width="4" height="4" fill="#FFF8D6"/>
+        <rect class="star" x="340" y="24" width="3" height="3" fill="#FFF8D6"/>
+        <rect class="star-2" x="490" y="14" width="4" height="4" fill="#FFF8D6"/>
+        <rect class="star" x="620" y="22" width="3" height="3" fill="#FFF8D6"/>
+
+        <!-- Pixel Clouds -->
+        <g fill="#FFFFFF" opacity="0.16">
+          <rect x="110" y="26" width="54" height="10"/>
+          <rect x="122" y="18" width="30" height="8"/>
+          <rect x="290" y="34" width="66" height="10"/>
+          <rect x="306" y="26" width="34" height="8"/>
+        </g>
+
+        <!-- Blocky Evening Sunset Sun (Left, matching sketch) -->
+        <g transform="translate(46, 28)">
+          <rect x="0" y="0" width="36" height="36" fill="#FF9E44" opacity="0.35"/>
+          <rect x="5" y="5" width="26" height="26" fill="#FFD166"/>
+          <rect x="10" y="10" width="16" height="16" fill="#FFF3B0"/>
+        </g>
+
+        <!-- Bee (Near the flowers, gentle hover, cute Minecraft bee eyes) -->
+        <g transform="translate(152, 124)">
+          <g class="bee">
+            <g class="bee-wing">
+              <rect x="6" y="-8" width="8" height="8" fill="#E0F7FA" opacity="0.9"/>
+              <rect x="14" y="-6" width="6" height="6" fill="#B2EBF2" opacity="0.9"/>
+            </g>
+            <!-- Stinger -->
+            <rect x="-3" y="6" width="3" height="3" fill="#2B2118"/>
+            <!-- Body + Stripes + Shading -->
+            <rect x="0" y="0" width="24" height="16" fill="#FFD13B"/>
+            <rect x="0" y="12" width="24" height="4" fill="#EAB308"/>
+            <rect x="5" y="0" width="4" height="16" fill="#2B2118"/>
+            <rect x="13" y="0" width="4" height="16" fill="#2B2118"/>
+            <!-- Cute Minecraft Blue Eye + Blush -->
+            <rect x="19" y="4" width="4" height="4" fill="#38BDF8"/>
+            <rect x="21" y="5" width="2" height="2" fill="#0F172A"/>
+            <rect x="18" y="9" width="3" height="2" fill="#FB7185"/>
+          </g>
+        </g>
+
+        <!-- Creeper (Detailed Minecraft pixel texture, standing on grass) -->
+        <g transform="translate(52, 114)">
+          <g class="creeper">
+            <!-- Head -->
+            <rect x="4" y="0" width="20" height="20" fill="#4CA64C"/>
+            <rect x="4" y="0" width="6" height="4" fill="#5BB85B"/>
+            <rect x="16" y="2" width="6" height="4" fill="#3D8E3D"/>
+            <rect x="7" y="4" width="4" height="4" fill="#1B3B1B"/>
+            <rect x="17" y="4" width="4" height="4" fill="#1B3B1B"/>
+            <rect x="12" y="8" width="4" height="4" fill="#1B3B1B"/>
+            <rect x="9" y="12" width="10" height="4" fill="#1B3B1B"/>
+            <rect x="9" y="15" width="3" height="3" fill="#1B3B1B"/>
+            <rect x="16" y="15" width="3" height="3" fill="#1B3B1B"/>
+            <!-- Body -->
+            <rect x="6" y="20" width="16" height="26" fill="#3D8E3D"/>
+            <rect x="6" y="20" width="5" height="6" fill="#5BB85B"/>
+            <rect x="15" y="24" width="5" height="6" fill="#4CA64C"/>
+            <rect x="9" y="32" width="6" height="6" fill="#70C870"/>
+            <rect x="14" y="38" width="6" height="6" fill="#2E702E"/>
+            <!-- Feet -->
+            <rect x="4" y="46" width="8" height="20" fill="#2E702E"/>
+            <rect x="6" y="56" width="4" height="6" fill="#1B3B1B"/>
+            <rect x="16" y="46" width="8" height="20" fill="#2E702E"/>
+            <rect x="18" y="56" width="4" height="6" fill="#1B3B1B"/>
+          </g>
+        </g>
+
+        <!-- Tall Grass & Flowers (Left & Center) -->
+        <g transform="translate(108, 156)">
+          <!-- Grass clump 1 -->
+          <rect x="0" y="10" width="4" height="14" fill="#588C38"/>
+          <rect x="5" y="4" width="4" height="20" fill="#70B046"/>
+          <rect x="10" y="12" width="4" height="12" fill="#588C38"/>
+          <!-- Red Poppy -->
+          <rect x="52" y="10" width="3" height="14" fill="#4C822E"/>
+          <rect x="47" y="0" width="13" height="10" fill="#E63946"/>
+          <rect x="51" y="3" width="5" height="4" fill="#1D1D1D"/>
+          <!-- Yellow Dandelion -->
+          <rect x="104" y="12" width="3" height="12" fill="#4C822E"/>
+          <rect x="99" y="2" width="13" height="10" fill="#FFD166"/>
+          <!-- Grass clump 2 -->
+          <rect x="145" y="12" width="4" height="12" fill="#588C38"/>
+          <rect x="150" y="6" width="4" height="18" fill="#70B046"/>
+          <!-- Pink Tulip -->
+          <rect x="340" y="12" width="3" height="12" fill="#4C822E"/>
+          <rect x="336" y="2" width="11" height="10" fill="#F48FB1"/>
+          <!-- Extra Grass & Flowers -->
+          <rect x="190" y="10" width="4" height="14" fill="#588C38"/>
+          <rect x="195" y="6" width="4" height="18" fill="#70B046"/>
+          <rect x="220" y="12" width="3" height="12" fill="#4C822E"/>
+          <rect x="216" y="4" width="10" height="8" fill="#60A5FA"/>
+          <rect x="380" y="12" width="4" height="12" fill="#588C38"/>
+          <rect x="420" y="10" width="3" height="14" fill="#4C822E"/>
+          <rect x="416" y="2" width="10" height="8" fill="#FFD166"/>
+          <rect x="455" y="8" width="4" height="16" fill="#70B046"/>
+        </g>
+
+        <!-- Cow (Center, strolling & grazing) -->
+        <g transform="translate(360, 128)">
+          <g class="cow-walk">
+            <rect x="0" y="12" width="40" height="22" fill="#5C4438"/>
+          <rect x="8" y="15" width="10" height="10" fill="#EDEDED"/>
+          <rect x="25" y="20" width="9" height="8" fill="#EDEDED"/>
+          <rect x="3" y="34" width="7" height="18" fill="#4A362C"/>
+          <rect x="30" y="34" width="7" height="18" fill="#4A362C"/>
+          <g class="cow-head">
+            <rect x="35" y="4" width="18" height="18" fill="#5C4438"/>
+            <rect x="35" y="1" width="4" height="4" fill="#D4D4D8"/>
+            <rect x="49" y="1" width="4" height="4" fill="#D4D4D8"/>
+            <!-- Calm, Chill Minecraft Cow Eyes -->
+            <rect x="38" y="8" width="3" height="3" fill="#2B1B17"/>
+            <rect x="38" y="8" width="1" height="1" fill="#FFFFFF"/>
+            <rect x="47" y="8" width="3" height="3" fill="#2B1B17"/>
+            <rect x="47" y="8" width="1" height="1" fill="#FFFFFF"/>
+            <!-- Snout + Nostrils -->
+            <rect x="39" y="14" width="10" height="6" fill="#E5B3A6"/>
+            <rect x="41" y="16" width="2" height="2" fill="#8C5A4F"/>
+            <rect x="45" y="16" width="2" height="2" fill="#8C5A4F"/>
+          </g>
+          </g>
+        </g>
+
+        <!-- Tamed Dog (Happy, wagging tail in front of Technoblade) -->
+        <g transform="translate(574, 146)">
+          <!-- Wagging Tail -->
+          <rect class="dog-tail" x="-8" y="16" width="10" height="4" fill="#D4D4D8"/>
+          <!-- Sitting Body -->
+          <rect x="0" y="12" width="16" height="14" fill="#E5E7EB"/>
+          <rect x="12" y="18" width="6" height="16" fill="#D4D4D8"/>
+          <rect x="2" y="26" width="5" height="8" fill="#D4D4D8"/>
+          <!-- Red Tamed Collar -->
+          <rect x="6" y="10" width="12" height="3" fill="#EF4444"/>
+          <!-- Dog Head -->
+          <rect x="6" y="-2" width="14" height="12" fill="#F3F4F6"/>
+          <!-- Ears -->
+          <rect x="6" y="-6" width="4" height="4" fill="#9CA3AF"/>
+          <rect x="16" y="-6" width="4" height="4" fill="#9CA3AF"/>
+          <!-- Happy Eyes + Snout -->
+          <rect x="10" y="2" width="2" height="2" fill="#111"/>
+          <rect x="16" y="2" width="2" height="2" fill="#111"/>
+          <rect x="14" y="5" width="6" height="4" fill="#D1D5DB"/>
+          <rect x="18" y="5" width="2" height="2" fill="#111"/>
+          <!-- Little Happy Heart -->
+          <g class="heart-pop" transform="translate(10, -16)">
+            <rect x="0" y="0" width="2" height="2" fill="#F43F5E"/>
+            <rect x="4" y="0" width="2" height="2" fill="#F43F5E"/>
+            <rect x="0" y="2" width="6" height="2" fill="#F43F5E"/>
+            <rect x="2" y="4" width="2" height="2" fill="#F43F5E"/>
+          </g>
+        </g>
+
+        <!-- Cherry Blossom Tree + Beehive + Technoblade (Right) -->
+        <g transform="translate(590, 24)">
+          <!-- Textured Cherry Bark Trunk & Branches -->
+          <rect x="82" y="66" width="22" height="90" fill="#4E3134"/>
+          <rect x="86" y="72" width="4" height="24" fill="#3B2225"/>
+          <rect x="96" y="96" width="4" height="30" fill="#3B2225"/>
+          <rect x="88" y="128" width="4" height="18" fill="#5E3C40"/>
+          <rect x="62" y="80" width="22" height="12" fill="#4E3134"/>
+          <rect x="102" y="72" width="20" height="12" fill="#4E3134"/>
+
+          <!-- Layered Minecraft Cherry Blossom Leaf Clusters -->
+          <rect x="28" y="22" width="116" height="52" fill="#F48FB1"/>
+          <rect x="42" y="6" width="88" height="28" fill="#F8BBD0"/>
+          <rect x="14" y="36" width="38" height="34" fill="#EC6F98"/>
+          <rect x="116" y="32" width="42" height="36" fill="#EC6F98"/>
+          <rect x="56" y="18" width="54" height="18" fill="#FCE4EC"/>
+          <!-- Leaf block pixel texture -->
+          <rect x="34" y="28" width="10" height="10" fill="#D85A85"/>
+          <rect x="70" y="12" width="12" height="10" fill="#FCE4EC"/>
+          <rect x="98" y="26" width="10" height="10" fill="#D85A85"/>
+          <rect x="52" y="48" width="12" height="10" fill="#F8BBD0"/>
+          <rect x="122" y="42" width="10" height="10" fill="#F8BBD0"/>
+          <rect x="20" y="44" width="10" height="10" fill="#F48FB1"/>
+
+          <!-- Beehive hanging on left branch -->
+          <g transform="translate(44, 74)">
+            <rect x="0" y="0" width="18" height="18" fill="#D49B35"/>
+            <rect x="0" y="5" width="18" height="2" fill="#A67421"/>
+            <rect x="0" y="12" width="18" height="2" fill="#A67421"/>
+            <rect x="7" y="7" width="4" height="4" fill="#3B2710"/>
+          </g>
+
+          <!-- Technoblade resting against the tree trunk, enjoying sunset -->
+          <g transform="translate(46, 120)">
+            <!-- Royal Red Cape -->
+            <rect x="16" y="12" width="16" height="24" fill="#991B1B"/>
+            <!-- White Fluffy Royal Collar -->
+            <rect x="2" y="10" width="18" height="5" fill="#F3F4F6"/>
+            <!-- Royal Red Coat -->
+            <rect x="2" y="15" width="16" height="18" fill="#DC2626"/>
+            <rect x="8" y="15" width="4" height="18" fill="#FBBF24"/>
+            <!-- Sitting Legs -->
+            <rect x="-10" y="27" width="14" height="8" fill="#F4A7B9"/>
+            <rect x="-12" y="29" width="4" height="6" fill="#292524"/>
+            <!-- Iconic Pig Head -->
+            <rect x="0" y="-8" width="20" height="18" fill="#F4A7B9"/>
+            <!-- Calm, peaceful closed eyes (enjoying the sunset) -->
+            <rect x="2" y="-1" width="4" height="2" fill="#6D3142"/>
+            <rect x="14" y="-1" width="4" height="2" fill="#6D3142"/>
+            <!-- Snout + Nostrils -->
+            <rect x="6" y="2" width="8" height="6" fill="#F9C6D2"/>
+            <rect x="7" y="4" width="2" height="2" fill="#9D4E63"/>
+            <rect x="11" y="4" width="2" height="2" fill="#9D4E63"/>
+            <!-- Gold Crown with Jewels -->
+            <rect x="0" y="-14" width="20" height="6" fill="#FBBF24"/>
+            <rect x="0" y="-18" width="4" height="4" fill="#FBBF24"/>
+            <rect x="8" y="-18" width="4" height="4" fill="#FBBF24"/>
+            <rect x="16" y="-18" width="4" height="4" fill="#FBBF24"/>
+            <rect x="9" y="-12" width="2" height="2" fill="#EF4444"/>
+            <rect x="3" y="-12" width="2" height="2" fill="#3B82F6"/>
+            <rect x="15" y="-12" width="2" height="2" fill="#10B981"/>
+          </g>
+
+          <!-- Falling Cherry Blossom Petals -->
+          <rect class="petal-1" x="34" y="58" width="5" height="4" fill="#F8BBD0"/>
+          <rect class="petal-2" x="92" y="48" width="4" height="4" fill="#F48FB1"/>
+          <rect class="petal-3" x="128" y="62" width="5" height="4" fill="#FCE4EC"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="ground-bar">
+      <div class="footer-inner">
+        <div class="brand-pixel">BRAHMASTRA</div>
+        <div class="footer-links">
+          <a href="#">Agents</a>
+          <a href="#">Integrations</a>
+          <a href="#">Solutions</a>
+          <a href="#">About</a>
+          <a href="#">Privacy</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

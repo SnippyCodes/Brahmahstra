@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Features — Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --accent: #FFE066;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px;
+    }
+
+    .feature-section {
+      width: 100%;
+      max-width: 1140px;
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    /* Left Column */
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: inline-block;
+      transition: color 0.3s ease;
+    }
+
+    .pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 32px;
+      position: relative;
+    }
+
+    .pill {
+      position: relative;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .pill:hover {
+      background: #1d1d21;
+      color: #ffffff;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      color: #000000;
+      border-color: var(--accent);
+    }
+
+    .headline {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(36px, 4.4vw, 54px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.04;
+      margin-bottom: 16px;
+      transition: opacity 0.2s ease;
+    }
+
+    .desc {
+      font-size: 16px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.68);
+      max-width: 440px;
+    }
+
+    /* Right Column: Clean Preview Card (no macOS chrome) */
+    .preview-card {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 28px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Light-mode Executive Oval Boardroom inside Boardroom feature */
+    .mini-boardroom {
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 16px;
+      height: 316px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #111827;
+    }
+    .mini-oval {
+      width: 170px;
+      height: 224px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #F8F7F4 0%, #EFECE6 100%);
+      border: 1.5px solid #D6D1C7;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.9), 0 12px 28px rgba(17,24,39,0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+    }
+    .mini-oval-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #6B7280;
+    }
+    .mini-oval-status {
+      font-size: 11px;
+      font-weight: 700;
+      color: #111827;
+      margin-top: 4px;
+    }
+    .mini-item {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      display: grid;
+      place-items: center;
+    }
+    .mi-top { top: 14px; left: 50%; transform: translateX(-50%); }
+    .mi-tr { top: 52px; right: 16px; }
+    .mi-br { bottom: 52px; right: 16px; }
+    .mi-bot { bottom: 14px; left: 50%; transform: translateX(-50%); }
+    .mi-bl { bottom: 52px; left: 16px; }
+    .mi-tl { top: 52px; left: 16px; }
+
+    .mini-seat {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 1.5px solid #E5E7EB;
+      box-shadow: 0 4px 12px rgba(17,24,39,0.08);
+      display: grid;
+      place-items: center;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .mini-seat.speaking {
+      border-color: #FF5A1F;
+      transform: scale(1.12);
+    }
+    .ms-top { top: 8px; left: 50%; transform: translateX(-50%); }
+    .ms-top.speaking { transform: translateX(-50%) scale(1.12); }
+    .ms-tr { top: 68px; right: 44px; }
+    .ms-br { bottom: 68px; right: 44px; }
+    .ms-bot { bottom: 8px; left: 50%; transform: translateX(-50%); }
+    .ms-bot.speaking { transform: translateX(-50%) scale(1.12); }
+    .ms-bl { bottom: 68px; left: 44px; }
+    .ms-tl { top: 68px; left: 44px; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .preview-animate {
+      animation: fadeSlide 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Mockup UI styles inside browser */
+    .mock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .mock-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px; font-weight: 700; color: #111827; }
+    .mock-badge {
+      font-size: 11px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; background: #F3F4F6; color: #111827;
+    }
+    .mock-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; border-radius: 12px;
+      background: #F9FAFB; border: 1px solid #E5E7EB;
+      margin-bottom: 10px; font-size: 13px; font-weight: 500;
+    }
+    .mock-tag {
+      font-size: 11px; font-weight: 700; padding: 3px 9px;
+      border-radius: 999px; background: var(--accent); color: #000;
+    }
+
+    @media (max-width: 880px) {
+      .feature-section { grid-template-columns: 1fr; gap: 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="feature-section">
+    <!-- Left: Pills + Headline + Copy -->
+    <div>
+      <span class="eyebrow" id="eyebrow">FEATURES</span>
+      <div class="pills-wrap" id="pillsWrap"></div>
+      <h2 class="headline" id="headline">Find the evidence.</h2>
+      <p class="desc" id="desc">Crawl competitor URLs, spot positioning gaps, and attach source-backed evidence before making a single marketing bet.</p>
+    </div>
+
+    <!-- Right: Clean Preview Card -->
+    <div class="preview-card" id="previewCard"></div>
+  </section>
+
+  <script>
+    const features = [
+      {
+        pill: "Research",
+        accent: "#FFE066",
+        headline: "Find the evidence.",
+        desc: "Crawl competitor URLs, spot positioning gaps, and attach source-backed evidence before making a single marketing bet.",
+        url: "app.brahmastra.ai/research",
+        body: `
+          <div class="mock-header">
+            <span class="mock-title">Live Competitor Scan</span>
+            <span class="mock-badge">5 URLs Verified</span>
+          </div>
+          <div class="mock-row"><span>competitor-a.com · Pricing & Positioning</span><span class="mock-tag">92% Match</span></div>
+          <div class="mock-row"><span>competitor-b.io · Messaging Gap</span><span class="mock-tag">Opportunity</span></div>
+          <div class="mock-row"><span>aurelia-estates.in · Audience Intent</span><span class="mock-tag">Source Saved</span></div>
+        `
+      },
+      {
+        pill: "Boardroom",
+        accent: "#FF5A1F",
+        headline: "Six perspectives. One call.",
+        desc: "Watch growth, brand guard, competitive, and budget advisors debate trade-offs and converge on one clear CMO decision.",
+        body: `
+          <div class="mini-boardroom">
+            <div class="mini-oval">
+              <span class="mini-oval-label">CMO Council</span>
+              <span class="mini-oval-status" id="miniStatus">Consensus Locked</span>
+              <div class="mini-item mi-top" title="Diamond Sword"><svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="11" y="1" width="4" height="4" fill="#38BDF8"/><rect x="9" y="3" width="4" height="4" fill="#0EA5E9"/><rect x="7" y="5" width="4" height="4" fill="#38BDF8"/><rect x="5" y="7" width="4" height="4" fill="#0EA5E9"/><rect x="3" y="9" width="4" height="2" fill="#92400E"/><rect x="2" y="12" width="3" height="3" fill="#78350F"/></svg></div>
+              <div class="mini-item mi-tr" title="Poppy"><svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="8" width="2" height="6" fill="#4D7C0F"/><rect x="5" y="3" width="6" height="5" fill="#E11D48"/><rect x="7" y="4" width="2" height="2" fill="#18181B"/></svg></div>
+              <div class="mini-item mi-br" title="Crossbow"><svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="7" width="10" height="2" fill="#92400E"/><rect x="10" y="3" width="2" height="10" fill="#78350F"/><rect x="7" y="5" width="2" height="6" fill="#71717A"/></svg></div>
+              <div class="mini-item mi-bot" title="Blaze Cream"><svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="4" width="6" height="8" fill="#F97316"/><rect x="6" y="3" width="4" height="2" fill="#FACC15"/></svg></div>
+              <div class="mini-item mi-bl" title="Gold Ingot"><svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="6" width="10" height="5" fill="#F59E0B"/><rect x="4" y="5" width="8" height="2" fill="#FDE047"/></svg></div>
+              <div class="mini-item mi-tl" title="Emerald"><svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="3" width="6" height="10" fill="#10B981"/><rect x="6" y="5" width="4" height="6" fill="#34D399"/></svg></div>
+            </div>
+            <div class="mini-seat ms-top speaking" title="Steve"><svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#C6906B"/><rect width="8" height="2" fill="#422814"/><rect x="0" y="2" width="1" height="2" fill="#422814"/><rect x="7" y="2" width="1" height="2" fill="#422814"/><rect x="1" y="4" width="1" height="1" fill="#FFF"/><rect x="2" y="4" width="1" height="1" fill="#4F46E5"/><rect x="5" y="4" width="1" height="1" fill="#4F46E5"/><rect x="6" y="4" width="1" height="1" fill="#FFF"/><rect x="2" y="6" width="4" height="2" fill="#6B3E26"/></svg></div>
+            <div class="mini-seat ms-tr" title="Iron Golem"><svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#D6D3D1"/><rect x="1" y="2" width="6" height="1" fill="#78350F"/><rect x="1" y="3" width="1" height="1" fill="#18181B"/><rect x="2" y="3" width="1" height="1" fill="#B91C1C"/><rect x="5" y="3" width="1" height="1" fill="#B91C1C"/><rect x="6" y="3" width="1" height="1" fill="#18181B"/><rect x="3" y="4" width="2" height="3" fill="#A8A29E"/></svg></div>
+            <div class="mini-seat ms-br" title="Pillager"><svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#9CA3AF"/><rect x="1" y="2" width="2" height="1" fill="#1F2937"/><rect x="5" y="2" width="2" height="1" fill="#1F2937"/><rect x="1" y="3" width="1" height="1" fill="#FFF"/><rect x="2" y="3" width="1" height="1" fill="#10B981"/><rect x="5" y="3" width="1" height="1" fill="#10B981"/><rect x="6" y="3" width="1" height="1" fill="#FFF"/><rect x="3" y="4" width="2" height="3" fill="#6B7280"/></svg></div>
+            <div class="mini-seat ms-bot" title="Blaze"><svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#FACC15"/><rect x="0" y="5" width="8" height="3" fill="#C2410C"/><rect x="1" y="4" width="1" height="1" fill="#FFF"/><rect x="2" y="4" width="1" height="1" fill="#1C1917"/><rect x="5" y="4" width="1" height="1" fill="#1C1917"/><rect x="6" y="4" width="1" height="1" fill="#FFF"/></svg></div>
+            <div class="mini-seat ms-bl" title="Piglin"><svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#E8A89A"/><rect x="1" y="3" width="1" height="1" fill="#FFF"/><rect x="6" y="3" width="1" height="1" fill="#FFF"/><rect x="2" y="4" width="4" height="3" fill="#D98A7E"/><rect x="1" y="6" width="1" height="2" fill="#FEF3C7"/><rect x="6" y="6" width="1" height="2" fill="#FEF3C7"/></svg></div>
+            <div class="mini-seat ms-tl" title="Villager"><svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#BD8B67"/><rect x="1" y="2" width="6" height="1" fill="#451A03"/><rect x="1" y="3" width="1" height="1" fill="#FFF"/><rect x="2" y="3" width="1" height="1" fill="#15803D"/><rect x="5" y="3" width="1" height="1" fill="#15803D"/><rect x="6" y="3" width="1" height="1" fill="#FFF"/><rect x="3" y="4" width="2" height="3" fill="#9E6B47"/></svg></div>
+          </div>
+        `
+      },
+      {
+        pill: "Campaign Planner",
+        accent: "#BBF547",
+        headline: "Digital meets street.",
+        desc: "Plan SEO, paid social, and search alongside billboards, events, and retail activations in one unified timeline.",
+        url: "app.brahmastra.ai/planner",
+        body: `
+          <div class="mock-header">
+            <span class="mock-title">Unified Channel Split</span>
+            <span class="mock-badge">Q4 Launch</span>
+          </div>
+          <div class="mock-row"><span>Digital · Search, Meta Ads, Content</span><span class="mock-tag">65% Budget</span></div>
+          <div class="mock-row"><span>Street · Pune OOH & Site Activations</span><span class="mock-tag">35% Budget</span></div>
+          <div class="mock-row"><span>Approval Gate · Ready for Sign-off</span><span class="mock-tag">Pending You</span></div>
+        `
+      },
+      {
+        pill: "Content Studio",
+        accent: "#F9A8D4",
+        headline: "Briefs that actually ship.",
+        desc: "Turn approved strategy into hooks, scripts, storyboards, and production-ready creative briefs in seconds.",
+        url: "app.brahmastra.ai/studio",
+        body: `
+          <div class="mock-header">
+            <span class="mock-title">Creative Brief · v1</span>
+            <span class="mock-badge">On-Brand</span>
+          </div>
+          <div class="mock-row"><span>Hook · "Why Pune's skyline is shifting"</span><span class="mock-tag">Reel Script</span></div>
+          <div class="mock-row"><span>Billboard Copy · 6-word outdoor headline</span><span class="mock-tag">OOH Ready</span></div>
+          <div class="mock-row"><span>Visual Direction · Warm ivory + teal</span><span class="mock-tag">Approved</span></div>
+        `
+      },
+      {
+        pill: "Scheduler",
+        accent: "#60A5FA",
+        headline: "Publish on your terms.",
+        desc: "Auto-build multi-channel calendars with built-in human approval gates before anything goes live.",
+        url: "app.brahmastra.ai/scheduler",
+        body: `
+          <div class="mock-header">
+            <span class="mock-title">Release Calendar</span>
+            <span class="mock-badge">4 Queued</span>
+          </div>
+          <div class="mock-row"><span>Tue · LinkedIn Founder Post</span><span class="mock-tag">Scheduled</span></div>
+          <div class="mock-row"><span>Thu · Search & Meta Campaign Go-Live</span><span class="mock-tag">Needs Approval</span></div>
+          <div class="mock-row"><span>Sat · Weekend Site Visit Event</span><span class="mock-tag">Confirmed</span></div>
+        `
+      },
+      {
+        pill: "Performance & Advice",
+        accent: "#A78BFA",
+        headline: "Every outcome remembered.",
+        desc: "Compare target vs. actuals, store lessons in your Decision Ledger, and get clear next-step advice.",
+        url: "app.brahmastra.ai/performance",
+        body: `
+          <div class="mock-header">
+            <span class="mock-title">Decision Ledger</span>
+            <span class="mock-badge">+38% Enquiries</span>
+          </div>
+          <div class="mock-row"><span>Target vs Actual · 142 Qualified Leads</span><span class="mock-tag">Beat Target</span></div>
+          <div class="mock-row"><span>Lesson · Street QR drove 28% of visits</span><span class="mock-tag">Saved</span></div>
+          <div class="mock-row"><span>Next Advice · Double down on local OOH</span><span class="mock-tag">Recommended</span></div>
+        `
+      }
+    ];
+
+    const pillsWrap = document.getElementById("pillsWrap");
+    const headline = document.getElementById("headline");
+    const desc = document.getElementById("desc");
+    const previewCard = document.getElementById("previewCard");
+
+    features.forEach((f, i) => {
+      const btn = document.createElement("button");
+      btn.className = "pill";
+      btn.textContent = f.pill;
+      btn.addEventListener("click", () => selectFeature(i));
+      pillsWrap.appendChild(btn);
+    });
+
+    function selectFeature(idx) {
+      const f = features[idx];
+      document.documentElement.style.setProperty("--accent", f.accent);
+      document.querySelectorAll(".pill").forEach((p, i) => p.classList.toggle("active", i === idx));
+      headline.textContent = f.headline;
+      desc.textContent = f.desc;
+      previewCard.innerHTML = `<div class="preview-animate">${f.body}</div>`;
+    }
+
+    selectFeature(0);
+  </script>
+</body>
+</html>
