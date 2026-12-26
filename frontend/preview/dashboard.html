@@ -1,1 +1,87 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workspace · Brahmastra</title><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="offrack-dashboard.css"><link rel="stylesheet" href="finish.css"></head><body class="workspace-page"><svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs><filter id="sakura-cutout" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  18 0 -18 0 -0.02"/></filter></defs></svg><header><a href="front-page.html"><img src="nav-wordmark.svg" alt="Brahmastra landing page"></a><nav id="areas" aria-label="Workspace"></nav><button id="chat-open" aria-controls="chat"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H9l-5 2 1-5a8 8 0 1 1 15-5Z"/></svg> Chat</button></header><div class="shell"><aside id="sidebar"></aside><main id="workspace"></main><section id="chat" aria-label="Workspace chat"><div class="split"><h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H9l-5 2 1-5a8 8 0 1 1 15-5Z"/></svg> Chat</h2><button id="chat-close" aria-label="Close chat">×</button></div><p class="fine">Sample assistant</p><div class="chat-thread"><button type="button" id="chat-prompt"></button><div class="chatlog" aria-live="polite"></div></div><form id="ask"><label><span class="sr-only">Ask about this view</span><input name="question" placeholder="Ask about this view…" required maxlength="300"></label><button aria-label="Send question">↑</button></form></section></div><script src="analysis.js"></script><script src="launch-tools.js"></script><script src="dashboard.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Workspace · Brahmastra</title>
+  <link rel="icon" href="brahmastra-mark.png">
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="offrack-dashboard.css?v=2">
+  <link rel="stylesheet" href="finish.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard-home.css">
+  <link rel="stylesheet" href="dashboard-research.css">
+</head>
+<body class="workspace-page">
+  <header class="toolbar">
+    <a class="wordmark" href="front-page.html"><img src="nav-wordmark.svg" alt="Brahmastra landing page"></a>
+    <button class="icon-button" id="open-nav" aria-controls="drawer" aria-expanded="false" aria-label="Open navigation" data-icon="menu"></button>
+    <div class="tool brand-tool">
+      <button id="brand-select" aria-label="Switch brand" aria-expanded="false" aria-controls="brand-list"></button>
+      <div class="flyout" id="brand-list" hidden></div>
+    </div>
+    <label class="date-tool"><span data-icon="date"></span>
+      <select id="period" aria-label="Reporting date range">
+        <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+      </select>
+    </label>
+    <div class="tool search-tool">
+      <button id="open-search" aria-label="Search pages and saved items" aria-haspopup="dialog"><span data-icon="search"></span>Search<kbd>Ctrl K</kbd></button>
+    </div>
+    <div class="tool">
+      <button class="icon-button" id="bell" aria-label="Notifications" aria-expanded="false" aria-controls="notifications" data-icon="bell"></button>
+      <div id="notifications" class="flyout right" hidden></div>
+    </div>
+    <button id="chat-open" aria-controls="chat" aria-label="Chat"><span data-icon="chat"></span><span>Chat</span></button>
+    <div class="tool">
+      <button id="user" class="icon-button" aria-label="User menu" aria-expanded="false" aria-controls="user-menu" data-icon="user"></button>
+      <div id="user-menu" class="flyout right" hidden>
+        <strong>Local workspace</strong>
+        <a href="#settings/brand-profile">Brand settings</a>
+        <a href="#home/prompt-history">Prompt history</a>
+        <a href="#settings/update-history">Update history</a>
+        <a href="front-page.html">Back to website</a>
+      </div>
+    </div>
+  </header>
+  <div class="shell">
+    <aside id="sidebar">
+      <div class="drawer-head">
+        <a href="front-page.html"><img src="nav-wordmark.svg" alt="Brahmastra landing page"></a>
+        <button id="close-nav" class="icon-button" data-icon="close" aria-label="Close navigation"></button>
+      </div>
+      <nav id="navigation" aria-label="Workspace"></nav>
+    </aside>
+    <main id="workspace">
+      <p id="storage-warning" role="alert" hidden></p>
+      <div id="page"></div>
+      <p id="status" role="status"></p>
+    </main>
+    <section id="chat" aria-label="Workspace chat"><div class="split"><h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H9l-5 2 1-5a8 8 0 1 1 15-5Z"/></svg> Chat</h2><button id="chat-close" aria-label="Close chat">×</button></div><p class="fine" id="chat-context"></p><div class="chat-thread"><button type="button" id="chat-prompt"></button><div class="chatlog" aria-live="polite"></div></div><form id="ask"><label><span class="sr-only">Ask about this view</span><input name="question" placeholder="Ask about this view…" required maxlength="300"></label><button aria-label="Send question">↑</button></form></section>
+  </div>
+  <dialog id="drawer" aria-label="Workspace navigation"></dialog>
+  <dialog id="new-brand" aria-labelledby="create-title">
+    <div class="split"><h2 id="create-title">Add brand</h2><button data-icon="close" class="icon-button" aria-label="Close"></button></div>
+    <form id="create-form">
+      <label>Brand name<input name="name" maxlength="100" required autocomplete="off" autofocus></label>
+      <button class="primary">Create brand</button>
+    </form>
+  </dialog>
+  <dialog id="search" aria-label="Search pages and saved items">
+    <div class="search-bar">
+      <span data-icon="search"></span>
+      <input id="query" type="search" aria-label="Search pages and saved items" placeholder="Search pages and saved items" autocomplete="off" autofocus>
+      <button data-icon="close" class="icon-button" aria-label="Close search"></button>
+    </div>
+    <div id="results"></div>
+  </dialog>
+  <dialog id="research-dialog" aria-labelledby="research-title"></dialog>
+  <script src="brand-store.js?v=4"></script>
+  <script src="analysis.js?v=2"></script>
+  <script src="launch-tools.js?v=2"></script>
+  <script src="dashboard-home.js"></script>
+  <script src="dashboard.js?v=4"></script>
+  <script src="dashboard-research.js"></script>
+  <script src="dashboard-controls.js?v=4"></script>
+</body>
+</html>

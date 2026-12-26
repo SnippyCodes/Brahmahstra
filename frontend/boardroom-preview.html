@@ -105,8 +105,8 @@
     /* Items placed on the oval table */
     .table-item {
       position: absolute;
-      width: 38px;
-      height: 38px;
+      width: 34px;
+      height: 34px;
       display: grid;
       place-items: center;
       border-radius: 10px;
@@ -120,14 +120,14 @@
       background: rgba(255,255,255,0.1);
     }
 
-    .item-steve { top: 18px; left: 50%; transform: translateX(-50%); }
+    .item-steve { top: 14px; left: 50%; transform: translateX(-50%); }
     .item-steve.active { transform: translateX(-50%) scale(1.18); }
-    .item-golem { top: 72px; right: 22px; }
-    .item-pillager { bottom: 72px; right: 22px; }
-    .item-blaze { bottom: 18px; left: 50%; transform: translateX(-50%); }
+    .item-golem { top: 68px; right: 16px; }
+    .item-pillager { bottom: 68px; right: 16px; }
+    .item-blaze { bottom: 14px; left: 50%; transform: translateX(-50%); }
     .item-blaze.active { transform: translateX(-50%) scale(1.18); }
-    .item-piglin { bottom: 72px; left: 22px; }
-    .item-villager { top: 72px; left: 22px; }
+    .item-piglin { bottom: 68px; left: 16px; }
+    .item-villager { top: 68px; left: 16px; }
 
     /* Minimalist Icon-Only Seats around the Oval */
     .seat {
@@ -245,15 +245,21 @@
     }
     .run-btn:hover { transform: scale(1.02); opacity: 0.92; }
 
+    @keyframes advFade {
+      from { opacity: 0.45; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+    .advisor-card.swap { animation: advFade 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+
     @media (max-width: 860px) {
       .boardroom-wrap { grid-template-columns: 1fr; }
     }
   </style>
 <script>if(location.search.includes('workspace')) document.documentElement.classList.add('in-workspace');</script>
 <style>
-.in-workspace body{min-height:0;background:#101012;font-family:"Segoe UI",Arial,sans-serif;padding:8px 0 0}.in-workspace .header{text-align:left;width:100%;margin:0 0 16px}.in-workspace .eyebrow{display:none}.in-workspace .title{font:650 clamp(24px,5vw,38px)/1.08 Arial,sans-serif;letter-spacing:-.05em}.in-workspace .advisor-name{font-family:"Segoe UI",sans-serif}.in-workspace .boardroom-wrap{padding:12px;gap:12px;border-radius:18px}.in-workspace .arena{height:395px}.in-workspace .panel{gap:10px}.in-workspace .run-btn{background:#ffdb85}.in-workspace .subtitle{line-height:1.5}.seat:focus-visible,.table-item:focus-visible{outline:3px solid #ffdb85}
+.in-workspace body{min-height:0;background:#101012;font-family:"Segoe UI",Arial,sans-serif;padding:8px 0 0}.in-workspace .header{text-align:left;width:100%;margin:0 0 16px}.in-workspace .eyebrow{display:none}.in-workspace .title{font:650 clamp(24px,5vw,38px)/1.08 Arial,sans-serif;letter-spacing:-.035em}.in-workspace .advisor-name{font-family:"Segoe UI",sans-serif}.in-workspace .boardroom-wrap{padding:16px;gap:16px;border-radius:18px}.in-workspace .arena{height:448px;overflow:hidden}.in-workspace .oval-table{width:236px;height:296px;padding:42px}.in-workspace .table-center-label,.in-workspace .table-status{max-width:116px;line-height:1.25;position:relative;z-index:2}.in-workspace .seat-steve{top:14px}.in-workspace .seat-blaze{bottom:14px}.in-workspace .seat-golem,.in-workspace .seat-pillager{right:12px}.in-workspace .seat-villager,.in-workspace .seat-piglin{left:12px}.in-workspace .advisor-quote{color:rgba(255,255,255,0.88)}.in-workspace .panel{gap:12px}.in-workspace .run-btn{background:#ffdb85}.in-workspace .subtitle{line-height:1.5}.seat:focus-visible,.table-item:focus-visible{outline:3px solid #ffdb85}
 @media(min-width:580px){.in-workspace .boardroom-wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
-@media(max-width:580px){.in-workspace .arena{height:380px}}
+@media(max-width:580px){.in-workspace .arena{height:420px}.in-workspace .oval-table{width:206px;height:266px;padding:34px}.in-workspace .table-item{width:28px;height:28px}.in-workspace .table-item svg{width:18px;height:18px}}
 </style></head>
 <body>
 
@@ -270,59 +276,107 @@
         <div class="table-center-label">CMO Council</div>
         <div class="table-status" id="tableStatus">Ready</div>
 
-        <!-- Steve's Diamond Sword -->
+        <!-- Steve's Diamond Sword (16x16 authentic Minecraft sprite) -->
         <div class="table-item item-steve active" style="--item-color:#38BDF8;" data-item="0" title="Diamond Sword">
           <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="11" y="1" width="4" height="4" fill="#38BDF8"/>
-            <rect x="9" y="3" width="4" height="4" fill="#0EA5E9"/>
-            <rect x="7" y="5" width="4" height="4" fill="#38BDF8"/>
-            <rect x="5" y="7" width="4" height="4" fill="#0EA5E9"/>
-            <rect x="3" y="9" width="4" height="2" fill="#92400E"/>
-            <rect x="5" y="11" width="2" height="2" fill="#92400E"/>
-            <rect x="2" y="12" width="3" height="3" fill="#78350F"/>
+            <!-- Blade outline + cyan diamond core -->
+            <rect x="12" y="1" width="3" height="3" fill="#0369A1"/>
+            <rect x="13" y="2" width="1" height="1" fill="#BAE6FD"/>
+            <rect x="10" y="3" width="3" height="3" fill="#0369A1"/>
+            <rect x="11" y="4" width="1" height="1" fill="#7DD3FC"/>
+            <rect x="8" y="5" width="3" height="3" fill="#0369A1"/>
+            <rect x="9" y="6" width="1" height="1" fill="#38BDF8"/>
+            <rect x="6" y="7" width="3" height="3" fill="#0369A1"/>
+            <rect x="7" y="8" width="1" height="1" fill="#38BDF8"/>
+            <!-- Crossguard -->
+            <rect x="3" y="8" width="2" height="2" fill="#0E7490"/>
+            <rect x="6" y="11" width="2" height="2" fill="#0E7490"/>
+            <rect x="4" y="9" width="3" height="3" fill="#0284C7"/>
+            <!-- Hilt & Pommel -->
+            <rect x="3" y="11" width="2" height="2" fill="#78350F"/>
+            <rect x="1" y="13" width="2" height="2" fill="#0284C7"/>
           </svg>
         </div>
 
-        <!-- Golem's Poppy -->
+        <!-- Golem's Poppy (16x16 authentic Minecraft sprite) -->
         <div class="table-item item-golem" style="--item-color:#F43F5E;" data-item="1" title="Poppy">
           <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="7" y="8" width="2" height="6" fill="#4D7C0F"/>
-            <rect x="5" y="3" width="6" height="5" fill="#E11D48"/>
+            <!-- Stem & Leaf -->
+            <rect x="7" y="8" width="2" height="7" fill="#15803D"/>
+            <rect x="9" y="11" width="3" height="2" fill="#22C55E"/>
+            <rect x="4" y="12" width="3" height="2" fill="#16A34A"/>
+            <!-- Red Ruffled Poppy Petals -->
+            <rect x="5" y="2" width="6" height="6" fill="#B91C1C"/>
+            <rect x="4" y="3" width="8" height="4" fill="#EF4444"/>
+            <rect x="5" y="4" width="2" height="2" fill="#FCA5A5"/>
             <rect x="7" y="4" width="2" height="2" fill="#18181B"/>
           </svg>
         </div>
 
-        <!-- Pillager's Crossbow -->
+        <!-- Pillager's Crossbow (16x16 authentic Minecraft loaded crossbow) -->
         <div class="table-item item-pillager" style="--item-color:#F9A8D4;" data-item="2" title="Crossbow">
           <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="3" y="7" width="10" height="2" fill="#92400E"/>
-            <rect x="10" y="3" width="2" height="10" fill="#78350F"/>
-            <rect x="7" y="5" width="2" height="6" fill="#D4D4D8"/>
+            <!-- Bowstring -->
+            <rect x="3" y="4" width="1" height="8" fill="#E5E7EB"/>
+            <!-- Curved Wood Limbs -->
+            <rect x="4" y="2" width="4" height="2" fill="#5C3A21"/>
+            <rect x="4" y="12" width="4" height="2" fill="#5C3A21"/>
+            <rect x="7" y="3" width="3" height="2" fill="#78350F"/>
+            <rect x="7" y="11" width="3" height="2" fill="#78350F"/>
+            <!-- Iron Rail & Stock -->
+            <rect x="2" y="7" width="10" height="2" fill="#78350F"/>
+            <rect x="7" y="6" width="4" height="4" fill="#9CA3AF"/>
+            <!-- Loaded Arrow Tip -->
+            <rect x="11" y="7" width="3" height="2" fill="#D1D5DB"/>
+            <rect x="13" y="6" width="2" height="4" fill="#E5E7EB"/>
           </svg>
         </div>
 
-        <!-- Blaze's Cream -->
-        <div class="table-item item-blaze" style="--item-color:#FF5A1F;" data-item="3" title="Blaze Cream">
+        <!-- Blaze's Magma Cream (16x16 authentic Minecraft orb) -->
+        <div class="table-item item-blaze" style="--item-color:#FF5A1F;" data-item="3" title="Magma Cream">
           <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="5" y="4" width="6" height="8" fill="#F97316"/>
-            <rect x="6" y="3" width="4" height="2" fill="#FACC15"/>
-            <rect x="6" y="7" width="4" height="3" fill="#EA580C"/>
+            <!-- Outer dark rim -->
+            <rect x="4" y="2" width="8" height="12" fill="#7C2D12"/>
+            <rect x="2" y="4" width="12" height="8" fill="#7C2D12"/>
+            <!-- Fiery orange-red magma body -->
+            <rect x="4" y="3" width="8" height="10" fill="#EA580C"/>
+            <rect x="3" y="4" width="10" height="8" fill="#F97316"/>
+            <!-- Swirled yellow-gold cream core -->
+            <rect x="5" y="4" width="5" height="5" fill="#FACC15"/>
+            <rect x="6" y="5" width="3" height="3" fill="#FEF08A"/>
+            <rect x="8" y="9" width="3" height="2" fill="#DC2626"/>
           </svg>
         </div>
 
-        <!-- Piglin's Gold -->
+        <!-- Piglin's Gold Ingot (16x16 authentic Minecraft diagonal ingot) -->
         <div class="table-item item-piglin" style="--item-color:#FBBF24;" data-item="4" title="Gold Ingot">
           <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="3" y="6" width="10" height="5" fill="#F59E0B"/>
-            <rect x="4" y="5" width="8" height="2" fill="#FDE047"/>
+            <!-- Dark outline -->
+            <rect x="3" y="4" width="10" height="8" fill="#78350F"/>
+            <rect x="2" y="6" width="12" height="5" fill="#78350F"/>
+            <!-- Gold body + bevel -->
+            <rect x="3" y="6" width="10" height="4" fill="#EAB308"/>
+            <rect x="4" y="5" width="8" height="4" fill="#FACC15"/>
+            <!-- Bright top specular facet -->
+            <rect x="5" y="5" width="6" height="2" fill="#FEF08A"/>
+            <!-- Bottom shadow -->
+            <rect x="3" y="9" width="10" height="2" fill="#B45309"/>
           </svg>
         </div>
 
-        <!-- Villager's Emerald -->
+        <!-- Villager's Emerald (16x16 authentic Minecraft faceted gem) -->
         <div class="table-item item-villager" style="--item-color:#10B981;" data-item="5" title="Emerald">
           <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <!-- Dark emerald border -->
+            <rect x="5" y="2" width="6" height="12" fill="#064E3B"/>
+            <rect x="3" y="4" width="10" height="8" fill="#064E3B"/>
+            <!-- Main emerald facets -->
             <rect x="5" y="3" width="6" height="10" fill="#10B981"/>
-            <rect x="6" y="5" width="4" height="6" fill="#34D399"/>
+            <rect x="4" y="4" width="8" height="8" fill="#059669"/>
+            <!-- Bright top-left highlight & inner facet -->
+            <rect x="5" y="4" width="4" height="5" fill="#34D399"/>
+            <rect x="5" y="4" width="2" height="2" fill="#D1FAE5"/>
+            <rect x="8" y="9" width="3" height="3" fill="#047857"/>
           </svg>
         </div>
       </div>
@@ -486,6 +540,7 @@
       advName.textContent = ["Production timing","Brand approval","Competitive positioning","Opening shot","Channel test","Spend limit"][idx];
       advQuote.textContent = a.quote;
       tableStatus.textContent = a.role;
+      card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
     }
 
     seats.forEach((s, i) => s.addEventListener("click", () => selectAdvisor(i)));

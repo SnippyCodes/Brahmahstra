@@ -13,8 +13,8 @@ const researchNotes = {
  ]
 };
 function researchDetail(section){
- return '<p class="research-intro">Sample research brief · questions and sources to review.</p>'+grid(...researchNotes[section].map(([type,title,body,source])=>card(title,'<small>'+type+'</small><p>'+body+'</p><details><summary>Source to review</summary><p>'+source+'</p></details>')))
-  +link(section==='Competition'?'Campaigns':'Content',section==='Competition'?'Boardroom':'Ideas & hooks',section==='Competition'?'Review the strategy':'Explore creative ideas');
+ return '<p class="research-intro">Demo research brief · questions and sources to review.</p>'+grid(...researchNotes[section].map(([type,title,body,source])=>card(title,'<small>'+type+'</small><p>'+body+'</p><details><summary>Source to review</summary><p>'+source+'</p></details>')))
+  +link(section==='Competition'?'Boardroom Analysis':'Content',section==='Competition'?'Boardroom':'Ideas & hooks',section==='Competition'?'Review the strategy':'Explore creative ideas');
 }
 function ideaLibrary(){
  const ideas=[['Styling tutorial','One bag, three ways to wear it.','Show a workday, weekend and evening outfit.'],['Product close-up','What actually fits in this shoulder bag?','Pack everyday essentials in one continuous shot.'],['Street interview','Which look would you take out tonight?','Ask visitors at the pop-up to pick their favourite pairing.']];
@@ -29,19 +29,21 @@ function collaborators(){
 function postingPlanner(){
  const channel=state.channel||'Instagram';
  const options=['Instagram','YouTube Shorts','TikTok'].map(s=>'<option '+(s===channel?'selected':'')+'>'+s+'</option>').join('');
- return card('Publication details',row('Creative','Styling Reel')+row('Approval',state.approved?'Approved':'In review')+row('Scheduled',escapeText(state.date||'Choose a date'))+
+ return card('Publication details',row('Creative',demo?'Styling Reel':escapeText(state.hook||'No draft yet'))+row('Approval',state.approved?'Approved':state.hook?'In review':'No draft')+row('Scheduled',escapeText(state.date||'Choose a date'))+
   (state.approved?'<form id="schedule"><label>Posting channel<select name="channel">'+options+'</select></label><label>Publication date<input name="date" type="date" required value="'+escapeText(state.date)+'"></label><button class="primary">Save to campaign calendar</button></form>':'<p>Review the script before choosing a publication date.</p>'+link('Content','Studio','Review script'))+
-  '<p>'+link('Campaigns','Scheduler','View shared calendar')+'</p>')+
-  card('Posting integrations','<p>Sample sources enabled: '+(state.sources.length?state.sources.map(escapeText).join(', '):'none yet')+'. Scheduling updates the prototype calendar.</p>'+link('Home','Integrations','Manage sample sources'));
+  '<p>'+link('Campaign','Scheduler','View shared calendar')+'</p>')+
+  card('Posting integrations','<p>Not connected. Scheduling updates the local calendar only.</p>'+
+    (demo?'<p>Demo sources enabled: '+(state.sources.length?state.sources.map(escapeText).join(', '):'none yet')+'</p>':'')+
+    link('Integrations','Connections','Manage integrations'));
 }
 function campaignChannel(type){
  const digital=type==='Digital';
  return card(type+' campaign plan',row('Planned allocation',money(digital?state.digital:state.street))+
   row('Primary placement',digital?'Creator Reel & Meta ads':'In-store styling pop-up')+
   row('Attribution',digital?'Tracked product link':'Event-specific QR code')+
-  '<p>'+link('Campaigns','Planner','Edit allocation')+'</p>')+
+  '<p>'+link('Campaign','Planner','Edit allocation')+'</p>')+
   grid(card(digital?'Search advertising':'Billboard placement',digital?'<p>Test a product-specific search ad after confirming that relevant queries lead to an in-stock collection.</p>':'<p>Shortlist placements within the store catchment. Confirm visibility, booking dates and cost before reserving space.</p>'),
-   card(digital?'Creative handoff':'Event handoff',digital?'<p>Prepare the Reel, product close-up and landing link.</p>'+link('Content','Posting planner','Plan the post'):'<p>Prepare the styling table, signage and QR destination before the event.</p>'+link('Campaigns','Scheduler','Review event calendar')));
+   card(digital?'Creative handoff':'Event handoff',digital?'<p>Prepare the Reel, product close-up and landing link.</p>'+link('Content','Posting planner','Plan the post'):'<p>Prepare the styling table, signage and QR destination before the event.</p>'+link('Campaign','Scheduler','Review event calendar')));
 }
 window.addEventListener('message',event=>{
  const frame=document.querySelector('.council-frame');

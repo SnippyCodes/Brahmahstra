@@ -76,23 +76,33 @@
       color: var(--muted);
     }
 
-    /* 3-Card Stage */
+    /* The stage reserves space for the complete scaled card, including its lift. */
     .stage {
+      --card-width: clamp(290px, 32vw, 340px);
+      --card-height: 390px;
+      --center-scale: 1.08;
+      --side-scale: .88;
+      --gap: clamp(12px, 1.5vw, 17px);
+      --spacing: calc(var(--card-width) * (var(--center-scale) + var(--side-scale)) / 2 + var(--gap));
+      --slide: 420ms cubic-bezier(.22, .8, .26, 1);
+      position: relative;
+      isolation: isolate;
       width: 100%;
       max-width: 1120px;
       height: 440px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      perspective: 1200px;
       margin-bottom: 32px;
+      display: grid;
+      place-items: center;
+      touch-action: pan-y pinch-zoom;
     }
 
     .card {
+      --offset: 0;
+      --lift: 0px;
+      --scale: var(--side-scale);
       position: absolute;
-      width: 340px;
-      height: 390px;
+      width: var(--card-width);
+      height: var(--card-height);
       background: var(--card);
       border: 1.5px solid var(--border);
       border-radius: 26px;
@@ -101,48 +111,62 @@
       flex-direction: column;
       justify-content: space-between;
       cursor: pointer;
-      transition:
-        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.45s ease,
-        border-color 0.4s ease,
-        box-shadow 0.45s ease;
       user-select: none;
-      overflow: hidden;
+      z-index: 1;
+      opacity: .52;
+      transform: translate3d(calc(var(--offset) * var(--spacing)), var(--lift), 0) scale(var(--scale));
+      transition: transform var(--slide), opacity var(--slide);
     }
 
-    /* Positions */
+    /* Fade the outline on its own layer, keeping the border box constant. */
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border: 1.5px solid var(--card-accent);
+      border-radius: inherit;
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, .85);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .28s ease;
+    }
+
     .card[data-pos="center"] {
-      transform: translateX(0) translateY(-14px) scale(1.08);
+      --scale: var(--center-scale);
       opacity: 1;
-      z-index: 10;
-      border-color: var(--card-accent);
-      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.85);
+      z-index: 2;
     }
 
-    .card[data-pos="left"] {
-      transform: translateX(-350px) translateY(10px) scale(0.88);
-      opacity: 0.52;
-      z-index: 5;
-    }
-
-    .card[data-pos="right"] {
-      transform: translateX(350px) translateY(10px) scale(0.88);
-      opacity: 0.52;
-      z-index: 5;
-    }
-
-    .card[data-pos="hidden-left"] {
-      transform: translateX(-620px) scale(0.75);
+    .card[data-pos="center"]::after { opacity: 1; }
+    .card[data-pos="left"] { --offset: -1; }
+    .card[data-pos="right"] { --offset: 1; }
+    .card[data-pos="hidden"] {
+      --offset: var(--exit);
       opacity: 0;
       pointer-events: none;
-      z-index: 1;
+      z-index: 0;
     }
 
-    .card[data-pos="hidden-right"] {
-      transform: translateX(620px) scale(0.75);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 1;
+    /* The fourth card re-enters from the nearest edge on wraparound. */
+    .card.arriving { transition: none; animation: arrive var(--slide); }
+    /* Direct jumps crossfade in place instead of crossing the middle. */
+    .card.jump { transition: opacity .28s ease; }
+    .card.jump[data-pos="hidden"] { --offset: 0; --scale: var(--center-scale); }
+    @media (prefers-reduced-motion: no-preference) {
+      .stage:not(.paused) .card { will-change: transform, opacity; }
+      .stage:not(.paused) .card::after { will-change: opacity; }
+      .stage:not(.paused) :is(.cotton-float, .mini-chip, .scan-line, .bar-fill, .pulse-ring) {
+        will-change: transform;
+      }
+    }
+    @keyframes arrive {
+      from {
+        transform: translate3d(calc(2 * var(--offset) * var(--spacing)), 0, 0) scale(var(--scale));
+        opacity: 0;
+      }
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .card:hover { --lift: -4px; }
     }
 
     /* Top Animation Preview Box */
@@ -274,6 +298,7 @@
        ========================================= */
 
     /* Pause all animations unless card is center */
+    .stage.paused .anim-scene *,
     .card:not([data-pos="center"]) .anim-scene * {
       animation-play-state: paused !important;
     }
@@ -290,7 +315,7 @@
 
     /* 1. Cotton - Brand Context */
     .cotton-float {
-      animation: floatY 2.6s ease-in-out infinite;
+      animation: floatY 3.4s ease-in-out infinite;
     }
     .tag-pop {
       display: flex;
@@ -305,7 +330,7 @@
       background: rgba(255, 224, 102, 0.14);
       color: #FFE066;
       border: 1px solid rgba(255, 224, 102, 0.3);
-      animation: chipPulse 2.4s ease-in-out infinite;
+      animation: chipPulse 3.2s ease-in-out infinite;
     }
     .mini-chip:nth-child(2) { animation-delay: 0.4s; }
     .mini-chip:nth-child(3) { animation-delay: 0.8s; }
@@ -322,9 +347,10 @@
     }
     .scan-line {
       position: absolute;
-      left: 0; right: 0; height: 2px;
-      background: #F9A8D4;
-      animation: scanDown 2.2s ease-in-out infinite;
+      inset: 0;
+      height: 100%;
+      background: linear-gradient(#F9A8D4 2px, transparent 2px);
+      animation: scanDown 3.2s ease-in-out infinite;
     }
     .url-row {
       font-size: 11px;
@@ -369,9 +395,10 @@
     .bar-fill {
       height: 100%; border-radius: 999px;
       background: #BBF547;
-      animation: barGrow 2.6s ease-in-out infinite alternate;
+      transform-origin: left;
+      animation: barGrow 3.4s ease-in-out infinite alternate;
     }
-    .bar-fill.b2 { width: 35%; background: #77D6C0; animation-delay: 0.3s; }
+    .bar-fill.b2 { transform: scaleX(.35); background: #77D6C0; animation-delay: 0.3s; }
 
     /* 5. Vada - Creative Studio */
     .brief-stack {
@@ -381,7 +408,7 @@
       border-radius: 12px;
       padding: 12px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-      animation: floatY 2.8s ease-in-out infinite;
+      animation: floatY 3.6s ease-in-out infinite;
     }
     .brief-line { height: 6px; border-radius: 4px; background: #e5e7eb; margin-top: 6px; }
     .brief-line.accent { width: 55%; background: #60A5FA; }
@@ -394,7 +421,7 @@
       display: grid; place-items: center;
       font-weight: 800; font-size: 14px; color: #A78BFA;
       position: relative;
-      animation: ringBeat 1.8s ease-in-out infinite;
+      animation: ringBeat 2.8s ease-in-out infinite;
     }
 
     @keyframes floatY {
@@ -406,17 +433,16 @@
       50% { transform: scale(1.06); opacity: 1; }
     }
     @keyframes scanDown {
-      0% { top: 0%; }
-      50% { top: 96%; }
-      100% { top: 0%; }
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(96%); }
     }
     @keyframes orbitPop {
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-5px) scale(1.08); }
     }
     @keyframes barGrow {
-      0% { width: 45%; }
-      100% { width: 78%; }
+      0% { transform: scaleX(.45); }
+      100% { transform: scaleX(.78); }
     }
     @keyframes ringBeat {
       0%, 100% { transform: scale(1); }
@@ -424,16 +450,70 @@
     }
 
     @media (max-width: 760px) {
-      .card[data-pos="left"] { transform: translateX(-230px) scale(0.82); opacity: 0.35; }
-      .card[data-pos="right"] { transform: translateX(230px) scale(0.82); opacity: 0.35; }
-      .card { width: 290px; height: 370px; }
+      .stage {
+        --card-width: min(290px, 80vw);
+        --card-height: 370px;
+        --center-scale: 1.02;
+        --side-scale: .82;
+        --gap: clamp(8px, 2.4vw, 14px);
+        height: 406px;
+      }
+      .card[data-pos="left"], .card[data-pos="right"] { opacity: .35; }
+    }
+
+    @media (max-width: 360px) {
+      .card { padding: 14px; }
+      .anim-box { padding: 8px; }
+      .scan-card { width: 100%; padding: 8px; }
+      .tag-pop { gap: 4px; }
+      .mini-chip { padding-inline: 5px; }
     }
   </style>
 <script>if(new URLSearchParams(location.search).has('embedded'))document.documentElement.classList.add('embedded');</script>
 <style>
-.embedded body{min-height:0;background:#090909;padding:14px 0 18px;overflow-x:clip}.embedded body:before,.embedded .title{display:none}.embedded .header{margin-bottom:12px}.embedded .eyebrow{margin-bottom:0}.embedded .stage{margin-bottom:12px}.embedded .card{max-width:84vw}.embedded .timeline-pill{max-width:96%}
-@media(max-width:680px){.embedded .stage{height:400px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+    .embedded body {
+      background: #090909;
+      min-height: 0;
+      padding: 12px 0;
+      overflow-x: clip;
+    }
+    .embedded body::before, .embedded .title { display: none; }
+    .embedded .header { margin-bottom: 20px; line-height: 18px; }
+    .embedded .eyebrow {
+      display: block;
+      margin-bottom: 0;
+      font-size: 12.5px;
+      letter-spacing: .14em;
+    }
+    .embedded .card-desc { color: rgba(255,255,255,.78); font-size: 13.5px; }
+    .embedded .stage {
+      margin-bottom: 14px;
+      --fade: 6%;
+      overflow-x: clip;
+    }
+    /* Static edge fades avoid masking the whole moving stage each frame. */
+    .embedded .stage::before, .embedded .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--fade);
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(to right, #090909, transparent);
+    }
+    .embedded .stage::after { left: auto; right: 0; transform: scaleX(-1); }
+    .embedded .timeline-pill { max-width: 96%; }
+    @media (max-width: 760px) {
+      .embedded body { padding-block: 10px; }
+      .embedded .header { margin-bottom: 16px; }
+      .embedded .stage { margin-bottom: 12px; }
+    }
+    @media (max-width: 480px) {
+      .embedded .stage { --fade: 3%; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
 </style></head>
 <body>
 
@@ -460,7 +540,11 @@
         desc: "Drop in your business, goals, and audience so everything shares one memory.",
         anim: `
           <div class="anim-scene">
-            <div class="cotton-float" style="font-size:40px;">☁️</div>
+            <div class="cotton-float">
+              <svg width="58" height="40" viewBox="0 0 64 44" fill="none">
+                <path d="M18 36h30a11 11 0 0 0 2-21.8A14 14 0 0 0 23.2 10 12 12 0 0 0 18 36Z" fill="#FFE066" fill-opacity="0.18" stroke="#FFE066" stroke-width="2.2" stroke-linejoin="round"/>
+              </svg>
+            </div>
             <div class="tag-pop">
               <span class="mini-chip">Brand Voice</span>
               <span class="mini-chip">ICP</span>
@@ -516,6 +600,8 @@
     const track = document.getElementById("track");
     const eyebrow = document.getElementById("eyebrow");
 
+    const controls = new AbortController();
+    const options = { signal: controls.signal };
     // Build cards
     steps.forEach((s, i) => {
       const card = document.createElement("div");
@@ -531,67 +617,102 @@
           <div class="card-desc">${s.desc}</div>
         </div>
       `;
-      card.addEventListener("click", () => setActive(i));
+      card.addEventListener("click", () => setActive(i), options);
       stage.appendChild(card);
 
       const seg = document.createElement("div");
       seg.className = "track-seg";
-      seg.addEventListener("click", () => setActive(i));
+      seg.style.setProperty("--accent", s.accent);
+      seg.addEventListener("click", () => setActive(i), options);
       track.appendChild(seg);
     });
 
-    function setActive(index) {
-      active = (index + steps.length) % steps.length;
-      const cards = stage.querySelectorAll(".card");
-      const segs = track.querySelectorAll(".track-seg");
-      const n = steps.length;
+    const cards = Array.from(stage.children);
+    const segments = Array.from(track.children);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const count = steps.length;
+    const positions = ['center', 'right', 'hidden', 'left'];
 
-      document.documentElement.style.setProperty("--accent", steps[active].accent);
+    function setActive(index) {
+      const next = (index + count) % count;
+      if (next === active && cards[active].dataset.pos) return;
+
+      const distance = (next - active + count) % count;
+      const jump = distance === 2;
+      const exit = distance === 1 ? -2 : 2;
+      active = next;
+      eyebrow.style.color = steps[active].accent;
       eyebrow.textContent = steps[active].eyebrow;
 
-      cards.forEach((c, i) => {
-        const diff = (i - active + n) % n;
-        if (diff === 0) c.dataset.pos = "center";
-        else if (diff === 1) c.dataset.pos = "right";
-        else if (diff === n - 1) c.dataset.pos = "left";
-        else if (diff <= n / 2) c.dataset.pos = "hidden-right";
-        else c.dataset.pos = "hidden-left";
+      cards.forEach((card, i) => {
+        const diff = (i - active + count) % count;
+        const pos = positions[diff];
+        const arriving = card.dataset.pos === 'hidden' && pos !== 'hidden';
+        card.classList.toggle('arriving', arriving && !jump && !reduced.matches);
+        card.classList.toggle('jump', jump);
+        if (pos === 'hidden') card.style.setProperty('--exit', exit);
+        card.dataset.pos = pos;
+        card.setAttribute('aria-hidden', pos === 'hidden');
+        segments[i].classList.toggle('active', i === active);
       });
-
-      segs.forEach((s, i) => s.classList.toggle("active", i === active));
     }
 
-    document.getElementById("prevBtn").addEventListener("click", () => setActive(active - 1));
-    document.getElementById("nextBtn").addEventListener("click", () => setActive(active + 1));
+    stage.addEventListener('animationend', event => {
+      if (event.animationName === 'arrive') event.target.classList.remove('arriving');
+    }, options);
 
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft") setActive(active - 1);
-      if (e.key === "ArrowRight") setActive(active + 1);
-    });
+    document.getElementById('prevBtn').addEventListener('click', () => setActive(active - 1), options);
+    document.getElementById('nextBtn').addEventListener('click', () => setActive(active + 1), options);
+    window.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft') setActive(active - 1);
+      if (event.key === 'ArrowRight') setActive(active + 1);
+    }, options);
 
-    // Touch / Mouse drag swipe
-    let dragStartX = null;
-    stage.addEventListener("pointerdown", (e) => {
-      dragStartX = e.clientX;
-    });
-    stage.addEventListener("pointerup", (e) => {
-      if (dragStartX === null) return;
-      const dx = e.clientX - dragStartX;
-      if (dx > 45) setActive(active - 1);
-      else if (dx < -45) setActive(active + 1);
-      dragStartX = null;
-    });
-    stage.addEventListener("pointercancel", () => { dragStartX = null; });
+    // Capture on the pressed card so a swipe ending outside still finishes.
+    let dragStart = null;
+    let dragged = false;
+    stage.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      dragged = false;
+      dragStart = event.clientX;
+      event.target.setPointerCapture(event.pointerId);
+    }, options);
+    stage.addEventListener('pointerup', event => {
+      if (!event.isPrimary || dragStart === null) return;
+      const dx = event.clientX - dragStart;
+      dragStart = null;
+      if (Math.abs(dx) <= 45) return;
+      dragged = true;
+      setActive(active + (dx < 0 ? 1 : -1));
+    }, options);
+    stage.addEventListener('pointercancel', () => { dragStart = null; }, options);
+    stage.addEventListener('click', event => {
+      if (dragged) event.stopPropagation();
+      dragged = false;
+    }, {capture: true, signal: controls.signal});
 
-    // Trackpad horizontal swipe
-    let wheelLock = false;
-    stage.addEventListener("wheel", (e) => {
-      if (Math.abs(e.deltaX) > 25 && !wheelLock) {
-        wheelLock = true;
-        setActive(e.deltaX > 0 ? active + 1 : active - 1);
-        setTimeout(() => { wheelLock = false; }, 350);
-      }
-    }, { passive: true });
+    let lastWheel = -Infinity;
+    stage.addEventListener('wheel', event => {
+      if (Math.abs(event.deltaX) <= 25 || event.timeStamp - lastWheel < 350) return;
+      lastWheel = event.timeStamp;
+      setActive(active + Math.sign(event.deltaX));
+    }, {passive: true, signal: controls.signal});
+
+    let inView = false;
+    function updatePlayback() {
+      stage.classList.toggle('paused', document.hidden || !inView);
+    }
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      updatePlayback();
+    });
+    visibility.observe(stage);
+    document.addEventListener('visibilitychange', updatePlayback, options);
+    window.addEventListener('pagehide', event => {
+      if (event.persisted) return;
+      visibility.disconnect();
+      controls.abort();
+    }, options);
 
     setActive(0);
   </script>

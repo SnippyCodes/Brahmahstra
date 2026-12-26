@@ -1,0 +1,73 @@
+/* Research uses the existing workspace palette and follows the center pane. */
+.research-desk {display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+#research-status:has(#status:empty) {display:none}
+#workspace .research-desk>.card {margin:0;padding:clamp(17px,3cqw,26px);border-width:1px}
+#workspace .research-tools {border-top:3px solid var(--pop)}
+.research-desk form>label {font-size:15px;color:#d7d3db}
+.research-searchbar {display:flex;align-items:center;gap:10px;background:#101012;border:1px solid #514c59;border-radius:14px;padding:7px 8px 7px 16px}
+.research-searchbar:focus-within {border-color:var(--pop)}
+.research-searchbar svg {color:var(--pop);flex:none}
+.research-searchbar input {min-width:0;flex:1;border:0;padding:6px 0;background:none;outline:none}
+.research-tools .actions {margin-top:20px}
+.research-tools .actions button {display:flex;align-items:center;gap:6px}
+.research-tools .actions a {border:0;padding:6px;color:#d7d3db}
+.research-topics {display:flex;flex-wrap:wrap;gap:7px}
+#workspace .research-topics button {font-size:13px;padding:5px 12px;font-weight:500}
+#workspace .research-topics button[aria-pressed=true] {background:#aee6c5;color:#101012}
+.research-desk :is(button,a.ghost),#research-dialog button,.research-linked button {font-size:14px}
+#workspace .research-results h2,.research-samples h2 {font-size:23px;margin:0}
+.research-results h2 span {color:var(--pop);font-size:17px;margin-left:4px}
+.research-empty,.research-citation,.research-result {border-top:1px solid #39373c;margin-top:18px;padding-top:18px}
+.research-empty {display:flex;gap:12px;align-items:flex-start}
+.research-empty svg {flex:none;color:var(--pop);margin-top:3px}
+.research-empty p {color:#bdb5c4;font-size:15px;margin:3px 0}
+.research-citation {display:flex;flex-wrap:wrap;column-gap:14px;align-items:baseline}
+.research-citation small {width:100%}
+.source-link {color:#aee6c5;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.research-result h3 {font-size:21px;margin:8px 0 0}
+.research-result p {margin:10px 0}
+.research-tags {display:flex;flex-wrap:wrap;gap:8px;color:#aee6c5;font-size:13px}
+.research-tags span+span::before {content:'·';margin-right:8px}
+.research-samples {padding:8px 0}
+.research-samples small {margin:6px 0 8px}
+.research-samples summary,.snapshot-editor summary {font-size:17px}
+.research-samples details[open] summary,.snapshot-editor[open]>summary {margin-bottom:18px}
+#research-dialog {width:720px;padding:0;max-height:90svh;overflow-wrap:anywhere;--pop:#aee6c5}
+#research-dialog>* {margin:0;padding:18px 24px}
+#research-dialog .research-heading {display:grid;grid-template-columns:1fr auto;position:sticky;top:0;background:#1b1a1e;border-bottom:1px solid #39373c;z-index:1}
+#research-dialog .research-heading button {display:grid;padding:9px}
+#research-dialog h2 {font-size:23px;line-height:1.2}
+#research-dialog .primary {background:var(--pop);color:#101012}
+#research-dialog button {border-radius:99px}
+#research-dialog button:hover {border-color:var(--pop)}
+.research-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#research-dialog :is(input,textarea,select,label) {min-width:0;width:100%;font-size:15px}
+#research-dialog :is(input,textarea,select) {scroll-margin-block:100px}
+#research-dialog textarea {min-height:76px}
+#url-preview:empty {display:none}
+#url-preview {margin-top:-12px}
+.research-footer {border-top:1px solid #39373c;padding-top:16px;margin-top:10px}
+.research-detail {display:grid;gap:12px;min-width:0}
+.research-detail :is(h3,p,ul) {margin:0}
+.research-detail :is(p,li) {white-space:pre-line}
+.research-detail h3 {font-size:17px;margin-top:10px}
+.evidence-warning {color:#ffdb85;font-size:14px}
+.comparison {margin-top:12px;font-size:15px}
+.comparison h3 {margin:12px 0 0}
+.comparison :is(p,dl) {margin:12px 0}
+.comparison .home-facts>div {display:block}
+#workspace .research-linked {border-top-color:var(--pop);margin-bottom:20px}
+.research-linked details {scroll-margin-top:calc(var(--header-height) + 16px)}
+.research-linked .research-detail {margin-top:12px}
+@container (max-width:500px) {
+  .research-tools .actions button {width:100%;justify-content:center}
+  .research-searchbar {padding-left:10px;gap:6px}
+  .research-searchbar svg {display:none}
+  #workspace .research-searchbar button {padding:6px 11px}
+  .research-searchbar input {font-size:14px}
+}
+@media(max-width:620px) {
+  .research-pair {grid-template-columns:minmax(0,1fr)}
+  #research-dialog>* {padding:16px}
+  #research-dialog .research-heading h2 {font-size:20px}
+}

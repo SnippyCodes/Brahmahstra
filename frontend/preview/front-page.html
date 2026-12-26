@@ -1,44 +1,752 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brahmastra — All for one.</title><style>
-:root{--bg:#090909;--ink:#f7f6f2;--muted:#a4a3a2;--line:#343433;--pink:#ffadce;--ease:cubic-bezier(.16,1,.3,1)}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif}button,input{font:inherit}button,a{cursor:pointer;color:inherit}a{text-decoration:none}button{background:none;border:0}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #99d8ff;outline-offset:4px}[hidden]{display:none!important}.wrap{width:min(92%,1440px);margin:auto}header{position:relative;z-index:3;border-bottom:1px solid var(--line)}.strip{height:74px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.05em}.brand img{width:28px;height:28px}.strip nav{display:flex;gap:6px}.strip button,.strip nav a{padding:8px 12px;color:#c8c7c4;font-size:14px}.strip button[aria-expanded=true]{background:#262626;border-radius:18px;color:white}.drawer{position:absolute;top:100%;left:0;width:100%;background:#101010f8;border-bottom:1px solid var(--line);display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease);visibility:hidden}.drawer.open{visibility:visible;grid-template-rows:1fr}.drawer>div{overflow:hidden}.options{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-block:22px}.options a{padding:5px 0}.options small{display:block;color:var(--muted)}
-.hero{text-align:center;padding:clamp(70px,10vw,150px) 0 0}.hero h1{font:900 clamp(38px,13.4vw,216px)/1 "Helvetica Neue Condensed Bold","Arial Narrow",Impact,Arial,sans-serif;letter-spacing:-.067em;margin:0;overflow:hidden}.hero h1 span,.tag span{display:inline-block;animation:enter .95s var(--ease) both;animation-delay:var(--d,0s)}@keyframes enter{from{transform:translateY(112%)}to{transform:translateY(0)}}.tag{overflow:hidden;font:500 clamp(24px,3.3vw,52px)/1.12 "Segoe UI",sans-serif;letter-spacing:-.06em;margin:10px 0 14px}.hero p{margin:0;color:#b5b4b2;font-size:clamp(16px,1.6vw,22px)}
-.composer{position:relative;max-width:590px;margin:47px auto 36px}.bar{background:#faf9f6;color:#171717;border-radius:40px;padding:8px 10px 8px 17px;display:flex;align-items:center;gap:13px;box-shadow:0 3px 22px #0004}.bar img{width:29px;filter:invert(1)}.bar input{width:0;flex:1;background:transparent;border:0;color:#171717;min-height:38px;outline-offset:0}.bar button{border-radius:50%;background:#242424;color:#fff;width:38px;height:38px;font-size:20px}.bar button:disabled{background:#e9e8e5;color:#aaa}.chips{display:flex;justify-content:center;gap:8px;margin:10px auto}.chips button,.pill{font-size:13px;background:#20201f;border:1px solid #363634;border-radius:999px;padding:6px 12px}.channels{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;border-block:1px solid var(--line);padding:25px 0}.channels>div{padding:0 14px;text-align:center}.channels>div+div{border-left:1px solid var(--line)}.label{font:12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--muted)}.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}.pill{display:inline-flex;align-items:center;gap:6px}.pill img{width:19px;height:19px;border-radius:5px}
-section.block{padding:clamp(54px,7vw,100px) 0 0}h2{font:450 clamp(36px,5.5vw,80px)/1.03 "Segoe UI",Arial,sans-serif;letter-spacing:-.073em;margin:0 0 30px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.steps article{border-top:1px solid var(--line);padding-top:15px}.steps h3{font-size:21px;letter-spacing:-.035em;margin:8px 0}.steps p,.about p{color:#b4b4b2;max-width:48ch}.steps small{font:13px Consolas;color:#ffadce}.casegrid{display:grid;grid-template-columns:1.35fr 1fr;gap:5%;align-items:center}.preview{border-radius:26px;background:var(--pink);background-image:radial-gradient(ellipse at 92% 3%,#b9cdf4,transparent 54%),radial-gradient(ellipse at 14% 94%,#f3ced4,transparent 50%),radial-gradient(ellipse at 53% 100%,#efe5bc,transparent 46%);padding:clamp(20px,4vw,58px);color:#212023;transition:background-color .35s}.paper{position:relative;overflow:hidden;background:#fffef9;border:1px solid #d5d2ca;border-radius:13px;padding:22px;box-shadow:0 10px 22px #3a304413}.paper>img{position:absolute;width:120px;right:-14px;top:5px;opacity:.12;pointer-events:none}.paper h3{font-size:clamp(25px,3vw,43px);line-height:1.04;letter-spacing:-.06em;margin:14px 0 8px;position:relative}.paper small,.paper .label{color:#746b75}.paper p{margin:0 0 16px}.row{border-top:1px solid #d8d6d1;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:9px 0;font-size:14px}.casebutton{display:block;text-align:left;width:100%;border-left:2px solid #343434;padding:11px 17px;color:#aaa;font-size:clamp(19px,2vw,30px);letter-spacing:-.045em}.casebutton[aria-pressed=true]{border-color:var(--accent);color:white}.casebutton small{display:none;color:#b5b5b5;font-size:14px;letter-spacing:0;margin-top:3px}.casebutton[aria-pressed=true] small{display:block}.change{animation:fade .35s var(--ease)}@keyframes fade{from{opacity:.35;transform:translateY(5px)}}.about{margin-top:76px;padding:54px 0;border-block:1px solid var(--line)}.about p{font-size:19px}.about a,dialog button{display:inline-block;border-radius:30px;background:#f4f2ee;color:#151515;padding:10px 18px}.end{display:flex;justify-content:space-between;align-items:center;padding:24px 0;color:#aaa}dialog{background:#171717;color:white;border:1px solid #555;border-radius:22px;width:min(480px,92vw);padding:28px}dialog::backdrop{background:#000a}dialog h2{font-size:34px}dialog p{overflow-wrap:anywhere}
-@media(max-width:680px){.strip{height:auto;align-items:flex-start;flex-direction:column;gap:7px;padding:12px 0}.strip nav{width:100%;justify-content:space-between}.strip nav>*{padding:5px!important}.options{grid-template-columns:1fr 1fr}.hero{padding-top:60px}.channels,.steps,.casegrid{grid-template-columns:1fr}.channels{gap:12px;padding:18px 0}.channels>div+div{border:0}.channels>div{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:0}.pills{margin:0;justify-content:flex-end}.casegrid{gap:20px}.steps{gap:12px}.steps p{margin:4px 0}.composer{margin:26px auto}.end{font-size:13px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+:root{--bg:#090909;--ink:#f7f6f2;--muted:#a4a3a2;--line:#343433;--ease:cubic-bezier(.16,1,.3,1)}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:22px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}button,input{font:inherit}button,a{cursor:pointer;color:inherit}a{text-decoration:none}button{background:none;border:0}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #99d8ff;outline-offset:4px}[hidden]{display:none!important}.wrap{width:min(92%,1440px);margin:auto}header{position:relative;z-index:3;}.brand{display:flex;align-items:center;gap:10px;}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("InstrumentSerif-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
 
-.hero{position:relative;isolation:isolate;border-radius:clamp(20px,2.2vw,38px);margin:clamp(16px,2vw,32px) 0 28px;padding:clamp(60px,9vw,150px) 4% 56px;min-height:clamp(420px,70svh,840px);display:flex;flex-direction:column;justify-content:center;align-items:center;color:#252730;background:radial-gradient(ellipse 53% 77% at 100% 0%,#b1c8f3 0,transparent 84%),radial-gradient(ellipse 39% 56% at 0 100%,#e9bfc2 0,transparent 90%),radial-gradient(ellipse 48% 38% at 53% 106%,#efe1b5 0,transparent 96%),#f8f7f5}.hero h1{font-size:clamp(34px,10.8vw,172px)}.hero p{color:#575b66}.calendar-art{pointer-events:none;position:absolute;right:2.5%;bottom:4%;width:clamp(80px,16%,225px);opacity:.14;z-index:-1}.hero .composer{width:min(96%,590px);margin:32px auto 0}.bar{border:1px solid #d9d8d6;background:#fffffff0;box-shadow:0 7px 23px #30262215}.bar img{filter:none;height:29px;object-fit:contain}.brand img{object-fit:contain}.chips button{background:#fff9;color:#313136;border-color:#ccc}.hero .tag{margin-top:16px}.steps small{color:#b3dbd6}
-@media(max-width:680px){.hero{min-height:425px;padding-inline:3%}.calendar-art{width:92px;bottom:2%}.hero .composer{margin-top:24px}.hero p{max-width:29ch}}
+body { --header-height: 80px; --accent: #cbbaff; }
+header { height: var(--header-height); border-bottom: 1px solid #242424; }
+.strip {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 500;
+}
+.nav-brand { justify-self: start; }
+.nav-brand img { display: block; }
+.strip nav { display: flex; gap: clamp(22px, 3vw, 52px); }
+.strip nav a, .enquire {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  color: #bcbcbc;
+  position: relative;
+  transition: color .24s var(--ease);
+}
+.strip nav a::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  inset-inline: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .28s var(--ease);
+}
+.strip nav a:is(:hover, :focus-visible, [aria-current]) { color: white; }
+.strip nav a:is(:hover, :focus-visible, [aria-current])::after { transform: scaleX(1); }
+.enquire { justify-self: end; gap: 10px; color: #f7f6f2; }
+.enquire span { font-size: 19px; transition: transform .28s var(--ease); }
+.enquire:hover span { transform: translate(2px, -2px); }
 
-.strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:86px}.strip>.brand{justify-self:start}.strip nav{position:relative;isolation:isolate;display:flex;align-items:center;gap:2px;width:auto;border-radius:15px;padding:5px;background:#222}.strip nav>*{white-space:nowrap}.strip nav button[aria-expanded=true]{background:transparent}.strip nav:before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:var(--nav-w,0px);transform:translateX(var(--nav-x,0px));background:#383838;border-radius:10px;opacity:var(--nav-on,0);transition:transform .2s var(--ease),width .2s var(--ease),opacity .18s;z-index:-1}.drawer{transition:grid-template-rows .35s var(--ease),visibility 0s linear .35s}.drawer.open{transition-delay:0s}.strip button,.strip nav a{min-height:40px;display:inline-flex;align-items:center}
-@media(max-width:740px){.strip{height:auto;display:flex;flex-direction:column;gap:10px;padding:12px 0}.strip nav{align-self:center;max-width:100%;gap:0}.strip nav>*{min-height:40px;padding:5px 8px!important}.strip>.brand{align-self:flex-start}}
-@media(max-width:390px){.strip nav{font-size:12px;padding:3px}.strip nav button,.strip nav a{font-size:12px;padding:5px!important}}
-.hero{overflow:hidden}.balloon-art{position:absolute;pointer-events:none;z-index:-1;width:clamp(125px,20%,285px);left:-2.2%;bottom:5%;opacity:.34;transform:rotate(-9deg)}.strip nav button,.strip nav a{font-weight:700}.block h2,.about h2,.block>p.label,.about{text-align:center}.about p{margin:16px auto 26px}.block h2,.about h2{font-family:"Segoe UI",Arial,sans-serif;font-weight:450}.options{max-width:940px}.options a{display:flex;align-items:center;gap:12px;border-radius:12px;padding:10px;font-weight:650}.options a:hover,.options a:focus-visible{background:#262626}.options small{font-weight:400}.mini-icon{width:18px;height:18px;flex:none;display:inline-grid;place-items:center}.mini-icon svg,.mini-icon img{width:100%;height:100%;object-fit:contain}.options .mini-icon{width:35px;height:35px;border-radius:10px;padding:8px;background:#272729;color:#ffadce}.options a:nth-child(3n+2) .mini-icon{color:#9adad2}.options a:nth-child(3n) .mini-icon{color:#aad2ff}.options.solutions{grid-template-columns:repeat(3,max-content);justify-content:center}.solutions a{border:1px solid #353537;background:#202020;border-radius:99px;padding:5px 17px 5px 5px}.solutions .mini-icon{border-radius:50%}.pill .mini-icon{color:#b6cfcb}.pill{line-height:1.25}.options .mini-icon:has(img){padding:3px}
-@media(max-width:680px){.balloon-art{width:clamp(88px,23%,145px);bottom:auto;top:-6%;left:-3%;opacity:.34}.options.solutions{grid-template-columns:repeat(2,max-content)}.options a{gap:7px}.block h2{font-size:clamp(33px,8vw,52px)}}
-.strip .nav-brand img{width:clamp(98px,10vw,150px);height:auto;display:block;mix-blend-mode:screen}
-.hero-clouds{position:absolute;z-index:-1;pointer-events:none;width:clamp(160px,23%,360px);height:auto;bottom:25%;left:1%;opacity:.59}
-@media(max-width:700px){.hero-clouds{width:30%;min-width:95px;left:4%;top:2%;bottom:auto}}
-:root{--accent:#d0afff}header{background:#101012fa;box-shadow:0 6px 18px #0002}.enquire,.tool-link{border:1px solid #645e69;border-radius:999px;padding:8px 15px;justify-self:end}.strip nav a:hover,.strip button:hover,.strip [aria-current],.strip button[aria-expanded=true]{color:var(--accent);text-decoration:underline;text-underline-offset:5px}.hero h1{font-size:clamp(62px,10.8vw,172px);padding-bottom:.08em}.hero p{margin-top:12px}.channels .pillar{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 18px;text-align:center}.pillar .mini-icon{width:24px;height:24px;color:#cdb2f8}.pillar:nth-child(2) .mini-icon{color:#ffb3d1}.pillar:nth-child(3) .mini-icon{color:#ade3cb}.pillar h3,.pillar p{margin:0}.pillar p{color:#bbb6c1;font-size:15px}.steps{grid-template-columns:repeat(4,1fr)}.steps small{color:#f4ce6a}.kicker{display:flex;justify-content:center;margin:0 auto 14px;text-align:center;font-size:13px;letter-spacing:.16em;font-weight:700}.kicker i{display:inline-block;font-style:normal;color:#f8d478}.kicker i:nth-child(1),.kicker i:last-child{transform:translateY(3px)}.kicker i:first-child{rotate:-9deg}.kicker i:last-child{rotate:9deg}.tiles i{color:#fff3dd;background:#47305a;padding:1px 3px}.casegrid{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}.tool-link{display:inline-block;margin-top:14px;font-size:14px}.casebutton .mini-icon{vertical-align:middle;color:#cfafff}.faq{max-width:780px;margin:auto}.faq details{border-bottom:1px solid #36343a;padding:17px 0}.faq summary{cursor:pointer;font-size:19px}.faq a{display:inline-block;margin-top:20px;color:#d6bcff}.about a{background:transparent;border:1px solid #685e70;color:#eee}.strip nav a:focus-visible,.casebutton:focus-visible{outline-color:#d0afff}
-@media(max-width:740px){.strip{display:grid;grid-template-columns:1fr auto;gap:10px}.strip nav{grid-row:2;grid-column:1/-1;justify-self:center}.enquire{grid-area:1/2}.steps{grid-template-columns:1fr 1fr}.casegrid{gap:10px}}@media(max-width:680px){.casegrid{display:block}.preview{margin:9px 0 18px}.channels .pillar{grid-template-columns:28px 1fr;text-align:left;justify-items:start}.pillar p{grid-column:2}.steps{grid-template-columns:1fr}.hero .composer{width:94%}}
-.tour-title{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.4vw,20px)}
-.tour-title svg{width:clamp(24px,3vw,39px);color:#edce88;align-self:flex-start}.tour-title svg:last-child{transform:scaleX(-1)}
-.tour-frame{display:block;width:100%;height:570px;border:0;background:#090909}
-.check-label{display:inline-block;transform:rotate(-3deg);padding:2px 9px;background:#423251;color:#fff1df;letter-spacing:.08em;border-radius:5px}
-.bar button{display:grid;place-items:center;flex:none;background:#2069eb;color:white;box-shadow:inset 0 1px 1px #ffffff55}
-.bar button:disabled{background:#4879c9;color:white;opacity:.8}.bar button:enabled:hover{background:#145bd4}
-.strip nav{background:transparent;border-radius:999px;gap:5px}.strip nav:before{display:none}
-.strip nav>a,.strip nav>button,.strip nav>button[aria-expanded=true]{justify-content:center;background:#232222;border:1px solid #ffffff12;border-radius:999px;box-shadow:inset 0 1px 2px #ffffff0c;transition:transform .38s cubic-bezier(.2,.9,.24,1.2),background .25s,box-shadow .25s}
-.strip nav>:is(:hover,:focus-visible,[aria-expanded=true],[aria-current]){background:#353039;transform:translateY(-2px) scale(1.045);box-shadow:inset 0 1px 2px #ffffff24,0 4px 10px #0003;color:#ecdfff}
-.strip nav>*:active{transform:scale(.96)}@media(max-width:680px){.tour-frame{height:525px}.strip nav{gap:3px}}
-.check-label{background:#ffdb5d;color:#292218}.enquire,.about a[href="enquiry.html"]{background:#e8dcfa;border:1px solid #cdb6ea;color:#291c37;font-weight:650;box-shadow:inset 0 1px #fff9}.enquire:hover,.about a[href="enquiry.html"]:hover{background:#f6eaff}.options.solutions{max-width:960px;grid-template-columns:repeat(3,minmax(0,1fr))}.options.solutions a{border-radius:14px;padding:10px}.options small{font-size:12px;white-space:normal}@media(max-width:680px){.options.solutions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><link rel="stylesheet" href="footer.css"><link rel="stylesheet" href="editorial.css"><link rel="stylesheet" href="finish.css"></head><body><header id="top"><div class="strip wrap"><a class="brand nav-brand" href="#top"><img alt="Brahmastra home" src="nav-wordmark.svg"></a><nav aria-label="Main"><a href="#features">Features</a><a href="dashboard.html">Dashboard</a><a href="about.html">About</a></nav><a class="enquire" href="enquiry.html">Get in touch ↗</a></div></header>
-<main class="wrap"><section class="hero"><svg class="hero-clouds" aria-hidden="true" viewBox="0 0 240 150" fill="white" stroke="#b2adc3" stroke-width="1.2"><path d="M10 66c-10-1-9-14 2-15 0-11 12-17 21-12 8-18 34-16 40 4 10-4 20 2 20 10 15-1 19 13 6 14Z"/><path d="M133 117c-11 0-12-14 0-15 3-12 15-15 24-10 8-19 34-15 38 3 14-3 24 4 23 13 13 0 15 10 2 10Z"/></svg><img class="balloon-art" src="hero-balloon.png" alt=""><img class="calendar-art" src="hero-calendar.png" alt=""><h1><span>All</span> <span style="--d:.06s">for</span> <span style="--d:.12s">one</span></h1><p>Marketing, content, and knowledge in one command center.</p><div class="composer"><form class="bar"><img src="brand-ink.png" alt=""><input aria-label="Describe your business or enter your website" maxlength="400" placeholder="Let’s talk biz…"><button disabled aria-label="Start brand brief"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form><div class="chips" hidden><button data-mode="site">I have a website</button><button data-mode="idea">I don’t</button></div></div></section><a class="launch-link" href="dashboard.html#campaigns/launch-overview"><img src="offrack-cover.jpg" alt=""><span><small>Inside the workspace</small><strong>The styling edit</strong><span>Follow a sample accessories campaign from brief to results.</span></span><b>Explore campaign ↗</b></a><section class="channels" aria-label="Product capabilities"><div class="pillar" data-icon="target"><h3>Marketing</h3><p>Choose your audience, channels, and budget.</p></div><div class="pillar" data-icon="pen"><h3>Content</h3><p>Turn ideas into scripts, posts, and creator briefs.</p></div><div class="pillar" data-icon="book"><h3>Knowledge</h3><p>Bring brand context, research, and sources together.</p></div></section>
-<section class="block" id="how"><h2 class="tour-title"><svg aria-hidden="true" viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4c12 0 20 17 9 15-9-2 0-13 11-6 5 3 6 9 17 11m-6-6 7 6-8 3"/></svg>How it works<svg aria-hidden="true" viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4c12 0 20 17 9 15-9-2 0-13 11-6 5 3 6 9 17 11m-6-6 7 6-8 3"/></svg></h2><iframe class="tour-frame" title="How it works · four interactive steps" loading="lazy" src="../how-it-works-preview.html?embedded"></iframe></section><section class="block" id="features"><div class="kicker"><span class="check-label">Check this out</span></div><h2>Features</h2><div class="casegrid"><div class="preview"><article class="paper" aria-live="polite"></article></div><div id="cases" aria-label="Choose a feature"></div></div></section>
-<section class="block faq"><h2>Before you begin</h2><details><summary>Can I start without a website?</summary><p>Yes. Enter a business goal in the hero to start your brief.</p></details><details><summary>Can a plan include offline marketing?</summary><p>Digital ads and traditional placements share a campaign budget and calendar.</p></details><details><summary>Who reviews the content?</summary><p>A workspace reviewer approves the script before scheduling.</p></details><a href="about.html#faq">About & all FAQs ↗</a></section>
+.hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - var(--header-height));
+  padding: 36px 0;
+  text-align: center;
+}
+.pixels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.hero-center { position: relative; }
+.mc-footer .scene-svg:not(.in-view) * { animation-play-state: paused; }
+.hero h1 {
+  margin: 0;
+  font: 900 clamp(62px, 12vw, 184px)/1 "Helvetica Neue Condensed Bold","Arial Narrow",Impact,Arial,sans-serif;
+  letter-spacing: -.04em;
+}
+.hero h1 em {
+  font: italic 400 1.1em/1 "Instrument Serif", Georgia, serif;
+  letter-spacing: -.045em;
+}
+.hero p {
+  margin: 18px auto 0;
+  max-width: 34ch;
+  text-wrap: balance;
+  font-size: clamp(18px, 1.6vw, 24px);
+  line-height: 1.42;
+  letter-spacing: -.02em;
+  color: #bdbdbd;
+}
+.start {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 24px;
+  margin-top: 34px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background-color .28s var(--ease), transform .28s var(--ease);
+}
+.start:hover { background: #ded5f7; transform: translateY(-2px); }
+.start svg { transition: transform .28s var(--ease); }
+.start:hover svg { transform: translateX(4px); }
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid #303030;
+}
+.channels details {
+  --tone: #c9b7ff;
+  padding: 0 clamp(24px, 3vw, 46px);
+  transition: background-color .28s var(--ease);
+}
+.channels details:nth-child(2) { --tone: #e4c1d2; }
+.channels details:nth-child(3) { --tone: #b4d4c5; }
+.channels details + details { border-left: 1px solid #303030; }
+.channels details:is(:hover, [open], :focus-within) { background: #151516; }
+.channels summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 22px;
+  align-items: center;
+  padding: 36px 0;
+  font-size: clamp(26px, 3vw, 46px);
+  letter-spacing: -.045em;
+  cursor: pointer;
+}
+.channels summary::-webkit-details-marker { display: none; }
+.channels svg {
+  grid-column: 1/-1;
+  width: 52px;
+  color: var(--tone);
+  transition: transform .28s var(--ease);
+}
+.channels summary:hover svg { transform: translateY(-5px); }
+.channels summary::after {
+  content: "+";
+  color: var(--tone);
+  font: 300 28px/1 "Segoe UI", sans-serif;
+  transition: transform .28s var(--ease);
+}
+.channels details[open] summary::after { transform: rotate(45deg); }
+.channels p { color: #bcbcbc; margin: -12px 0 20px; max-width: 38ch; }
+.channels a { color: var(--tone); display: inline-block; margin-bottom: 36px; transition: color .24s var(--ease), transform .28s var(--ease); }
+.channels a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 740px) {
+  body { --header-height: 116px; }
+  .strip { grid-template-columns: 1fr auto; grid-template-rows: 62px 1fr; font-size: 14px; }
+  .strip nav { grid-row: 2; grid-column: 1/-1; justify-content: center; gap: 30px; }
+  .hero h1 { font-size: 18vw; }
+  .hero p { font-size: 17px; max-width: 30ch; }
+  .hero-center { max-width: 100%; }
+  .channels { grid-template-columns: 1fr; }
+  .channels details + details { border-left: 0; border-top: 1px solid #303030; }
+  .channels summary { grid-template-columns: auto 1fr auto; padding-block: 24px; gap: 16px; }
+  .channels svg { grid-column: auto; width: 36px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .strip nav a,
+  .enquire,
+  .start,
+  .channels details,
+  .channels summary svg,
+  .channels a {
+    backface-visibility: hidden;
+    transform: translateZ(0);
+  }
+  .channels a:hover { transform: translateX(3px); }
+}
+@media (max-height: 460px) {
+  .hero { padding: 12px 0; }
+  .hero h1 { font-size: min(18svh, 18vw); }
+  .hero p { margin-top: 8px; font-size: 15px; }
+  .start { margin-top: 16px; padding-block: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+section.block { padding-top: clamp(54px, 7vw, 100px); }
+h2 { font: 450 clamp(36px, 5.5vw, 80px)/1.03 "Segoe UI",Arial,sans-serif; text-align: center; margin: 0 0 30px; }
+.tour-frame { display: block; width: 100%; height: 570px; border: 0; }
+@media (max-width: 680px) { .tour-frame { height: 525px; } }
+.mini-icon { width: 18px; height: 18px; flex: none; display: inline-grid; place-items: center; }
+.mini-icon svg { width: 100%; height: 100%; }
+.casebutton { text-align: left; width: 100%; font-size: clamp(19px, 2vw, 30px); }
+.casebutton small { display: none; font-size: 14px; letter-spacing: 0; }
+.casebutton[aria-pressed=true] small { display: block; }
+.change { animation: fade .35s var(--ease); }
+@keyframes fade { from { opacity: .35; transform: translateY(5px); } }
+.faq details { border-bottom: 1px solid #36343a; padding: 17px 0; }
+.faq summary { cursor: pointer; font-size: 19px; }
+.faq a { display: inline-block; margin-top: 20px; color: #d6bcff; }
+.about { padding: 54px 0; border-block: 1px solid var(--line); text-align: center; }
+.about a { display: inline-block; border-radius: 8px; border: 1px solid #685e70; padding: 10px 18px; }
+</style><link rel="stylesheet" href="footer.css"><link rel="stylesheet" href="editorial.css?v=2"><link rel="stylesheet" href="finish.css?v=2"></head><body><header id="top"><div class="strip wrap"><a class="brand nav-brand" href="#top"><img alt="Brahmastra home" src="nav-wordmark.svg"></a><nav aria-label="Main"><a href="#features">Features</a><a href="dashboard.html">Dashboard</a><a href="about.html">About</a></nav><a class="enquire" href="enquiry.html">Get in touch <span aria-hidden="true">↗</span></a></div></header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="hero-title">
+    <canvas class="pixels" aria-hidden="true"></canvas>
+    <div class="hero-center">
+      <h1 id="hero-title">All for <em>one</em></h1>
+      <p>Marketing, content, and knowledge in one command center.</p>
+      <a class="start" href="dashboard.html#home/brand-brief">Get started
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M2 10h15m-6-6 6 6-6 6"/>
+        </svg>
+      </a>
+    </div>
+  </section>
+
+  <section class="channels" aria-label="Product capabilities">
+    <details name="capability">
+      <summary>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M1 10h3v5H1zM6 7h3v8H6zM11 2h3v13h-3z"/>
+        </svg>
+        <span>Marketing</span>
+      </summary>
+      <p>Choose your audience, channels, and budget. Compare digital ads and offline placements in one campaign plan.</p>
+      <a href="dashboard.html#campaigns/planner">Open campaign planner ↗</a>
+    </details>
+    <details name="capability">
+      <summary>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M2 2h12v12H2z M5 5v6h2V9h2V8h2V7H9V6H7V5z" fill-rule="evenodd"/>
+        </svg>
+        <span>Content</span>
+      </summary>
+      <p>Turn ideas into scripts, posts, and creator briefs. Write a hook, plan the shots, and send the script for review.</p>
+      <a href="dashboard.html#content/studio">Open content studio ↗</a>
+    </details>
+    <details name="capability">
+      <summary>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M1 3h6v1h2V3h6v10H9v1H7v-1H1z M7 5v7h2V5z" fill-rule="evenodd"/>
+        </svg>
+        <span>Knowledge</span>
+      </summary>
+      <p>Bring brand context, research, and sources together. Review customer insights and compare them with competitor findings.</p>
+      <a href="dashboard.html#research/findings">Open research findings ↗</a>
+    </details>
+  </section>
+<section class="block" id="how"><h2 class="tour-title">How it works</h2><iframe class="tour-frame" title="How it works · four interactive steps" loading="lazy" src="../how-it-works-preview.html?embedded&v=4"></iframe></section>
+<section class="block" id="tree" aria-label="Shared intelligence architecture">
+  <style>
+    #tree .tree-stage { max-width: 1200px; margin: 0 auto; }
+    #tree .tree-svg { display: block; width: 100%; height: auto; }
+    #tree .tree-mobile { display: none; }
+    #tree .canopy, #tree .branch {
+      outline: none;
+      transition: opacity .3s ease, filter .3s ease;
+    }
+    #tree .marketing {
+      --sap: #10B981;
+      --shade: #112e24;
+      --mid: #1e523e;
+      --light: #43885e;
+    }
+    #tree .content {
+      --sap: #60A5FA;
+      --shade: #11292d;
+      --mid: #215055;
+      --light: #50868b;
+    }
+    #tree .knowledge {
+      --sap: #F59E0B;
+      --shade: #302a13;
+      --mid: #595421;
+      --light: #aa913e;
+    }
+    #tree .canopy { pointer-events: none; }
+    #tree .spray { transform-box: fill-box; transform-origin: 50% 75%; }
+    #tree .twig { fill: url(#tree-twig); }
+    #tree .grain, #tree .ridge {
+      fill: none;
+      stroke: #2c160f;
+      stroke-width: 1.45;
+      stroke-linecap: round;
+      opacity: .65;
+    }
+    #tree .ridge { stroke: #e3ac74; stroke-width: 1.1; opacity: .42; }
+    #tree .route { fill: none; stroke: var(--sap); stroke-width: 1.6; opacity: .4; }
+    #tree .pulse {
+      fill: none;
+      stroke: var(--sap);
+      stroke-linecap: round;
+      stroke-width: 3.1;
+      filter: drop-shadow(0 0 3px var(--sap));
+      stroke-dasharray: 7 110;
+    }
+    #tree .pulse .tip { stroke-dasharray: 19 110; }
+    @media (prefers-reduced-motion: reduce) { #tree .pulse { display: none; } }
+    #tree .labels rect {
+      fill: #0e1212;
+      stroke: var(--sap);
+      stroke-width: 1.5;
+    }
+    #tree .labels text, #tree .root-text {
+      font-size: 16px;
+      font-weight: 600;
+      fill: #f8faf9;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    #tree .labels .limb rect { fill: #101314; stroke-width: 2; }
+    #tree .labels .limb text {
+      fill: var(--sap);
+      font-size: 16px;
+      letter-spacing: .07em;
+      font-weight: 750;
+    }
+    #tree .root-text { fill: #100e0c; font-weight: 800; letter-spacing: .12em; }
+    #tree .hit-area { fill: transparent; }
+    #tree .tree-svg[data-focus] .canopy:not(.active) { opacity: .32; }
+    #tree .tree-svg[data-focus] .branch:not(.active) { filter: brightness(.56); }
+    #tree .branch.active .limb rect { fill: var(--sap); }
+    #tree .branch.active .limb text { fill: #090909; }
+    #tree .stem-hit { fill: none; stroke: transparent; stroke-width: 32; }
+    #tree .route path:first-child { stroke-width: 2.25; }
+    #tree .pulse { pointer-events: none; }
+    #tree .tree-link {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: fit-content;
+      margin: 12px auto 0;
+      min-height: 44px;
+      color: #e4cc85;
+      font: 600 13px/1.4 Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+    }
+    #tree .tree-link:hover { color: #fff; }
+    #tree .tree-link span { font-size: 18px; }
+    @media (prefers-reduced-motion: no-preference) {
+      #tree .tree-svg.in-view .canopy { will-change: transform; }
+      #tree .tree-svg.in-view .spray { animation: tree-breeze 7s ease-in-out infinite alternate; }
+      #tree .tree-svg.in-view .spray:nth-child(even) { animation-delay: -4s; animation-duration: 9s; }
+      #tree .tree-svg.in-view .pulse use { animation: tree-sap 4.8s linear var(--delay) infinite; }
+      #tree .tree-svg.in-view .pulse .tip { animation-name: tree-tip; }
+    }
+    @keyframes tree-breeze {
+      from { transform: rotate(-1.2deg); }
+      to { transform: rotate(1.2deg); }
+    }
+    /* Sap reaches the fork at 65% of the cycle and divides into the three twigs. */
+    @keyframes tree-sap {
+      0% { stroke-dashoffset: 7; }
+      68%, 100% { stroke-dashoffset: -100; }
+    }
+    @keyframes tree-tip {
+      0%, 63.5% { stroke-dashoffset: 19; }
+      100% { stroke-dashoffset: -100; }
+    }
+    @media (max-width: 1150px) {
+      #tree .labels text, #tree .labels .limb text, #tree .root-text { font-size: 18px; }
+    }
+    @media (max-width: 960px) {
+      #tree .labels text, #tree .labels .limb text, #tree .root-text { font-size: 20px; }
+    }
+    @media(max-width:680px){
+      #tree .tree-svg{display:none}
+      #tree .tree-mobile{display:grid;gap:12px}
+      #tree .tm-card{background:#141417;border:1px solid #2b2a30;border-left:4px solid var(--c);border-radius:14px;padding:14px 16px}
+      #tree .tm-card b{display:block;font-size:15px;margin-bottom:6px;color:#fff}
+      #tree .tm-card span{display:inline-block;font-size:13px;color:#d4d4d8;background:#1f1f24;padding:4px 10px;border-radius:999px;margin:3px 6px 3px 0}
+      #tree .tm-root{text-align:center;padding:10px 20px;background:#fff;color:#090909;border-radius:999px;font-weight:800;letter-spacing:.1em;width:fit-content;margin:6px auto 0}
+    }
+  </style>
+  <h2>One root. Three brains.</h2>
+  <div class="tree-stage">
+    <svg class="tree-svg" id="treeSvg" viewBox="0 -18 1200 650" role="group" aria-label="Three branches of Brahmastra">
+      <defs>
+        <linearGradient id="tree-bark" gradientUnits="userSpaceOnUse" x1="531" x2="668">
+          <stop stop-color="#6c432c"/>
+          <stop offset=".18" stop-color="#956441"/>
+          <stop offset=".34" stop-color="#7c4f33"/>
+          <stop offset=".58" stop-color="#5d3926"/>
+          <stop offset=".86" stop-color="#3e251c"/>
+          <stop offset="1" stop-color="#502f20"/>
+        </linearGradient>
+        <linearGradient id="tree-twig" x2="0" y2="1">
+          <stop stop-color="#58402b"/>
+          <stop offset=".42" stop-color="#a0764d"/>
+          <stop offset="1" stop-color="#68402a"/>
+        </linearGradient>
+        <linearGradient id="tree-roots" x2="0" y2="1">
+          <stop stop-color="#0a0908" stop-opacity="0"/>
+          <stop offset="1" stop-color="#090909" stop-opacity=".8"/>
+        </linearGradient>
+        <linearGradient id="tree-glint" x2=".28" y2="1">
+          <stop stop-color="#f2bd81" stop-opacity=".6"/>
+          <stop offset="1" stop-color="#ecaf6d" stop-opacity="0"/>
+        </linearGradient>
+
+        <!-- The folded leaf and fine midrib are shared by all three crowns. -->
+        <g id="tree-leaf">
+          <path fill="currentColor" d="M0 0Q-14-11 2-28Q14-8 0 0Z"/>
+          <path fill="#040d06" opacity=".27" d="M0 0Q-14-11 2-28Q-2-13 0 0Z"/>
+          <path fill="none" stroke="#ffffc8" stroke-width=".65" opacity=".28" d="M0 0Q-2-13 1-21"/>
+        </g>
+        <g id="tree-sprig">
+          <path fill="none" stroke="currentColor" stroke-width="1.7" d="M0 0Q4-25-6-53"/>
+          <use href="#tree-leaf" transform="translate(-5 -48) rotate(-19) scale(.85)"/>
+          <use href="#tree-leaf" transform="translate(-3 -40) rotate(31) scale(.78)"/>
+          <use href="#tree-leaf" transform="translate(-2 -34) rotate(-60) scale(.9)"/>
+          <use href="#tree-leaf" transform="translate(0 -24) rotate(56)"/>
+          <use href="#tree-leaf" transform="translate(1 -16) rotate(-56) scale(1.1 .95)"/>
+          <use href="#tree-leaf" transform="translate(1 -10) rotate(75) scale(.98 .83)"/>
+          <use href="#tree-leaf" transform="translate(0 -4) rotate(-83) scale(.82)"/>
+        </g>
+        <g id="tree-fan">
+          <use href="#tree-sprig" transform="rotate(-66) scale(.87)"/>
+          <use href="#tree-sprig" transform="rotate(-24) scale(1.1)"/>
+          <use href="#tree-sprig" transform="rotate(22) scale(.96)"/>
+          <use href="#tree-sprig" transform="rotate(72) scale(.74)"/>
+          <use href="#tree-sprig" transform="rotate(117) scale(.51)"/>
+          <use href="#tree-sprig" transform="rotate(-123) scale(.61)"/>
+        </g>
+        <g id="tree-shade">
+          <use href="#tree-fan" transform="translate(-42 8) rotate(-50) scale(1.28)"/>
+          <use href="#tree-fan" transform="translate(42 10) rotate(53) scale(1.32)"/>
+          <use href="#tree-fan" transform="translate(4 6) rotate(162) scale(1.21)"/>
+          <use href="#tree-fan" transform="translate(-6 -34) rotate(13) scale(1.13)"/>
+        </g>
+        <g id="tree-mid">
+          <use href="#tree-fan" transform="translate(-59 -5) rotate(-67) scale(.92)"/>
+          <use href="#tree-fan" transform="translate(31 26) rotate(88) scale(1.12)"/>
+          <use href="#tree-fan" transform="translate(1 -24) rotate(17) scale(1.2)"/>
+          <use href="#tree-fan" transform="translate(-33 32) rotate(-145) scale(.76)"/>
+        </g>
+        <g id="tree-light">
+          <use href="#tree-sprig" transform="translate(-12 -43) rotate(-46) scale(.87)"/>
+          <use href="#tree-sprig" transform="translate(32 -23) rotate(41) scale(.72)"/>
+          <use href="#tree-sprig" transform="translate(-66 -6) rotate(-84) scale(.68)"/>
+          <use href="#tree-sprig" transform="translate(51 22) rotate(74) scale(.8)"/>
+          <use href="#tree-sprig" transform="translate(-32 21) rotate(-120) scale(.58)"/>
+          <use href="#tree-sprig" transform="translate(15 48) rotate(152) scale(.62)"/>
+        </g>
+        <!-- Reuse each SVG layer as one paint source while keeping the two moving layers independent. -->
+        <pattern id="tree-marketing-shade" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="marketing" href="#tree-shade" color="var(--shade)"/>
+        </pattern>
+        <pattern id="tree-marketing-mid" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="marketing" href="#tree-mid" color="var(--mid)"/>
+        </pattern>
+        <pattern id="tree-marketing-light" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="marketing" href="#tree-light" color="var(--light)"/>
+        </pattern>
+        <g id="tree-marketing-cluster">
+          <rect x="-160" y="-160" width="320" height="320" fill="url(#tree-marketing-shade)"/>
+          <rect class="spray" x="-160" y="-160" width="320" height="320" fill="url(#tree-marketing-mid)"/>
+          <rect class="spray" x="-160" y="-160" width="320" height="320" fill="url(#tree-marketing-light)"/>
+        </g>
+        <pattern id="tree-content-shade" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="content" href="#tree-shade" color="var(--shade)"/>
+        </pattern>
+        <pattern id="tree-content-mid" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="content" href="#tree-mid" color="var(--mid)"/>
+        </pattern>
+        <pattern id="tree-content-light" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="content" href="#tree-light" color="var(--light)"/>
+        </pattern>
+        <g id="tree-content-cluster">
+          <rect x="-160" y="-160" width="320" height="320" fill="url(#tree-content-shade)"/>
+          <rect class="spray" x="-160" y="-160" width="320" height="320" fill="url(#tree-content-mid)"/>
+          <rect class="spray" x="-160" y="-160" width="320" height="320" fill="url(#tree-content-light)"/>
+        </g>
+        <pattern id="tree-knowledge-shade" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="knowledge" href="#tree-shade" color="var(--shade)"/>
+        </pattern>
+        <pattern id="tree-knowledge-mid" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="knowledge" href="#tree-mid" color="var(--mid)"/>
+        </pattern>
+        <pattern id="tree-knowledge-light" patternUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320" viewBox="-160 -160 320 320">
+          <use class="knowledge" href="#tree-light" color="var(--light)"/>
+        </pattern>
+        <g id="tree-knowledge-cluster">
+          <rect x="-160" y="-160" width="320" height="320" fill="url(#tree-knowledge-shade)"/>
+          <rect class="spray" x="-160" y="-160" width="320" height="320" fill="url(#tree-knowledge-mid)"/>
+          <rect class="spray" x="-160" y="-160" width="320" height="320" fill="url(#tree-knowledge-light)"/>
+        </g>
+      </defs>
+
+      <g class="canopy marketing" aria-hidden="true">
+        <use href="#tree-marketing-cluster" transform="translate(119 199) rotate(-37) scale(.86)"/>
+        <use href="#tree-marketing-cluster" transform="translate(181 134) rotate(-16) scale(.87)"/>
+        <use href="#tree-marketing-cluster" transform="translate(245 211) rotate(8) scale(1.15)"/>
+        <use href="#tree-marketing-cluster" transform="translate(320 206) rotate(35) scale(.74)"/>
+        <use href="#tree-marketing-cluster" transform="translate(154 249) rotate(-67) scale(.74)"/>
+        <use href="#tree-marketing-cluster" transform="translate(335 278) rotate(72) scale(.65)"/>
+        <use href="#tree-marketing-cluster" transform="translate(293 247) rotate(111) scale(.76)"/>
+      </g>
+      <g class="canopy content" aria-hidden="true">
+        <use href="#tree-content-cluster" transform="translate(456 143) rotate(-49) scale(.82)"/>
+        <use href="#tree-content-cluster" transform="translate(522 101) rotate(-20) scale(.75)"/>
+        <use href="#tree-content-cluster" transform="translate(600 108) rotate(18) scale(.92)"/>
+        <use href="#tree-content-cluster" transform="translate(700 137) rotate(59) scale(.91)"/>
+        <use href="#tree-content-cluster" transform="translate(477 214) rotate(-94) scale(.64)"/>
+        <use href="#tree-content-cluster" transform="translate(553 226) rotate(-127) scale(.76)"/>
+        <use href="#tree-content-cluster" transform="translate(697 209) rotate(65) scale(.76)"/>
+        <use href="#tree-content-cluster" transform="translate(630 182) rotate(11) scale(1.05)"/>
+      </g>
+      <g class="canopy knowledge" aria-hidden="true">
+        <use href="#tree-knowledge-cluster" transform="translate(854 186) rotate(-42) scale(.83)"/>
+        <use href="#tree-knowledge-cluster" transform="translate(931 151) rotate(-27) scale(.94)"/>
+        <use href="#tree-knowledge-cluster" transform="translate(1038 145) rotate(19) scale(.79)"/>
+        <use href="#tree-knowledge-cluster" transform="translate(1085 213) rotate(55) scale(.82)"/>
+        <use href="#tree-knowledge-cluster" transform="translate(1057 256) rotate(96) scale(.81)"/>
+        <use href="#tree-knowledge-cluster" transform="translate(936 225) rotate(-31) scale(1.03)"/>
+        <use href="#tree-knowledge-cluster" transform="translate(820 260) rotate(-65) scale(.66)"/>
+        <use href="#tree-knowledge-cluster" transform="translate(897 276) rotate(97) scale(.67)"/>
+      </g>
+
+      <!-- One outline across the trunk, boughs and root flare keeps the forks seamless. -->
+      <g aria-hidden="true">
+        <path id="tree-wood" fill="url(#tree-bark)" d="
+          M220 279 C273 307 317 316 375 320
+          C406 323 429 318 459 326 Q520 337 561 359
+          C583 376 581 345 579 325 C576 294 590 265 587 211
+          L612 211 C612 260 605 283 615 310 C621 328 621 359 633 353
+          C683 320 730 321 784 313 C848 304 897 316 976 271
+          L981 280 C924 323 864 325 802 345
+          C750 359 693 362 660 403 C644 427 647 453 657 483
+          C664 509 692 529 738 534 C803 541 829 566 912 570
+          C848 578 797 550 756 554 Q797 563 813 583
+          C767 559 724 572 680 549 C697 570 742 595 785 598
+          C735 607 695 576 659 570 C676 585 678 601 690 616
+          C661 600 639 560 613 555 C600 576 617 599 608 623
+          C602 604 582 577 578 556 C550 578 530 592 502 600
+          Q483 605 460 620 C473 605 484 598 504 590
+          Q540 575 542 551 C512 573 466 570 432 589
+          Q400 607 354 605 C393 600 423 579 453 567
+          C425 562 373 575 335 575 Q301 574 272 580
+          C313 555 388 567 431 545 C481 524 521 531 537 486
+          C549 453 556 423 533 403 C491 366 436 371 375 348
+          C324 332 271 331 216 285 Z"/>
+        <clipPath id="tree-clip"><use href="#tree-wood"/></clipPath>
+        <g clip-path="url(#tree-clip)">
+          <path fill="url(#tree-glint)" d="M224 279 C399 350 447 282 567 365
+            Q578 325 582 236 L604 222 C580 345 622 354 579 435
+            Q569 497 520 532 C556 430 570 388 468 358 Q314 330 224 279Z"/>
+          <path fill="url(#tree-glint)" d="M620 377 C737 284 864 330 975 270
+            C852 359 708 311 622 423Z"/>
+          <path fill="#26140e" opacity=".42" d="M586 412 Q608 365 581 334
+            Q628 381 624 342 C630 389 607 384 586 412Z
+            M478 562 Q549 543 560 476 Q561 536 478 562Z
+            M640 423 Q651 373 787 343 Q674 385 640 423Z"/>
+          <path class="grain" d="
+            M230 288 C340 348 421 309 518 366 Q586 392 555 457
+            M287 318 Q331 325 370 338 T471 358 Q527 365 549 399
+            M407 331 Q463 323 510 349 M322 325 Q338 330 359 330
+            M520 354 C546 375 566 369 572 408 Q579 437 564 462
+            M568 369 C607 391 577 446 578 475 Q580 504 550 522
+            M593 225 C598 280 569 313 596 361 Q607 383 599 408
+            M607 234 C594 303 612 308 609 345 M599 291 Q597 322 603 329
+            M605 356 C622 399 581 415 591 482 M587 423 Q575 452 583 468
+            M613 458 C608 419 630 401 669 373 Q690 360 736 350
+            M625 484 C604 427 645 396 667 389 M641 483 C619 417 667 397 690 380
+            M623 366 C693 318 807 326 860 316 T954 285
+            M652 364 Q712 346 759 338 T867 318 M700 340 Q737 327 789 328
+            M810 336 Q870 320 905 313 M634 377 Q693 336 789 342
+            M533 495 Q522 531 468 536 T343 570
+            M573 480 Q564 530 510 550 T401 591
+            M562 523 Q553 568 492 601 M584 543 Q599 581 604 611
+            M633 495 C650 546 691 540 751 544 Q790 545 835 566
+            M642 526 Q685 570 728 580 M616 492 Q615 540 674 602"/>
+          <path class="ridge" d="
+            M272 304 C360 335 399 318 458 332 S559 373 566 389
+            M415 346 Q494 350 541 391 M563 406 Q572 436 554 478
+            M591 242 Q572 339 589 353 M577 385 Q590 418 574 449
+            M604 401 Q582 450 599 493 M615 368 Q650 333 724 330
+            M718 348 Q761 331 844 322 T952 286
+            M628 424 Q635 381 705 364 M636 455 Q650 517 700 529
+            M552 471 C524 556 443 528 393 561
+            M511 560 Q559 534 562 496 M666 537 Q714 557 764 551"/>
+          <path fill="url(#tree-roots)" d="M270 522H920V628H270Z"/>
+        </g>
+      </g>
+
+      <g class="branch marketing" tabindex="0" role="group" aria-label="Marketing: AI CMO, Market Research, Budget Planning" style="--delay:-1.4s">
+        <path class="hit-area" d="M13 177Q145 -19 311 91L412 176L400 273L311 340H104Q1 309 13 177Z"/>
+        <g class="twig">
+          <path d="M212 288 C173 253 113 252 83 208 H87 C122 247 177 239 228 272Z"/>
+          <path d="M209 282 C214 223 179 204 194 128 H200 C190 209 231 212 231 277Z"/>
+          <path d="M210 277 C250 231 289 241 310 200 H314 C296 253 256 240 232 288Z"/>
+        </g>
+        <g class="route">
+          <path id="tree-marketing-0" pathLength="100" d="M580 531 C588 452 615 379 499 350 C414 325 308 342 220 280"/>
+          <path id="tree-marketing-1" pathLength="100" d="M220 280 C179 251 115 248 85 208"/>
+          <path id="tree-marketing-2" pathLength="100" d="M220 280 C224 222 183 205 197 128"/>
+          <path id="tree-marketing-3" pathLength="100" d="M220 280 C249 237 292 246 312 200"/>
+        </g>
+        <use class="stem-hit" href="#tree-marketing-0"/>
+        <g class="pulse" aria-hidden="true">
+          <use href="#tree-marketing-0"/>
+          <use class="tip" href="#tree-marketing-1"/>
+          <use class="tip" href="#tree-marketing-2"/>
+          <use class="tip" href="#tree-marketing-3"/>
+        </g>
+        <g class="labels">
+          <g transform="translate(85 186)">
+            <rect x="-60" y="-22" width="120" height="44" rx="22"/>
+            <text>AI CMO</text>
+          </g>
+          <g transform="translate(197 106)">
+            <rect x="-94" y="-22" width="188" height="44" rx="22"/>
+            <text>Market Research</text>
+          </g>
+          <g transform="translate(312 178)">
+            <rect x="-90" y="-22" width="180" height="44" rx="22"/>
+            <text>Budget Planning</text>
+          </g>
+          <g class="limb" transform="translate(220 280)">
+            <rect x="-84" y="-22" width="168" height="44" rx="22"/>
+            <text>MARKETING</text>
+          </g>
+        </g>
+      </g>
+
+      <g class="branch content" tabindex="0" role="group" aria-label="Content: Hooks, Ideation, Creative" style="--delay:-3.1s">
+        <path class="hit-area" d="M391 110Q480 -13 600 4Q761 -6 790 124L780 230L613 315L431 271Z"/>
+        <g class="twig">
+          <path d="M594 226 C559 192 504 192 473 145 H477 C511 181 556 178 607 205Z"/>
+          <path d="M590 215 C598 161 574 137 597 79 H603 C589 137 615 153 610 217Z"/>
+          <path d="M593 209 C635 177 684 184 716 136 H720 C692 199 647 184 606 226Z"/>
+        </g>
+        <g class="route">
+          <path id="tree-content-0" pathLength="100" d="M601 532 C602 463 607 420 601 366 S597 300 600 215"/>
+          <path id="tree-content-1" pathLength="100" d="M600 215 C558 185 513 190 475 145"/>
+          <path id="tree-content-2" pathLength="100" d="M600 215 C607 158 582 136 600 79"/>
+          <path id="tree-content-3" pathLength="100" d="M600 215 C638 183 687 191 718 136"/>
+        </g>
+        <use class="stem-hit" href="#tree-content-0"/>
+        <g class="pulse" aria-hidden="true">
+          <use href="#tree-content-0"/>
+          <use class="tip" href="#tree-content-1"/>
+          <use class="tip" href="#tree-content-2"/>
+          <use class="tip" href="#tree-content-3"/>
+        </g>
+        <g class="labels">
+          <g transform="translate(475 123)">
+            <rect x="-56" y="-22" width="112" height="44" rx="22"/>
+            <text>Hooks</text>
+          </g>
+          <g transform="translate(600 57)">
+            <rect x="-63" y="-22" width="126" height="44" rx="22"/>
+            <text>Ideation</text>
+          </g>
+          <g transform="translate(718 114)">
+            <rect x="-62" y="-22" width="124" height="44" rx="22"/>
+            <text>Creative</text>
+          </g>
+          <g class="limb" transform="translate(600 215)">
+            <rect x="-74" y="-22" width="148" height="44" rx="22"/>
+            <text>CONTENT</text>
+          </g>
+        </g>
+      </g>
+
+      <g class="branch knowledge" tabindex="0" role="group" aria-label="Knowledge: Sources, Historical Context, Competitor Intel" style="--delay:-0.05s">
+        <path class="hit-area" d="M795 136Q911 20 1076 75Q1210 123 1190 253L1040 343L830 315L793 239Z"/>
+        <g class="twig">
+          <path d="M969 284 C926 245 868 241 851 198 H855 C877 234 942 233 983 268Z"/>
+          <path d="M965 275 C960 221 996 184 984 127 H990 C1008 183 980 225 987 277Z"/>
+          <path d="M970 268 C1015 237 1063 259 1089 216 H1093 C1076 265 1018 251 984 285Z"/>
+        </g>
+        <g class="route">
+          <path id="tree-knowledge-0" pathLength="100" d="M625 532 C620 452 584 386 702 348 C791 320 889 337 976 276"/>
+          <path id="tree-knowledge-1" pathLength="100" d="M976 276 C932 238 873 238 853 198"/>
+          <path id="tree-knowledge-2" pathLength="100" d="M976 276 C969 220 1001 185 987 127"/>
+          <path id="tree-knowledge-3" pathLength="100" d="M976 276 C1015 243 1069 261 1091 216"/>
+        </g>
+        <use class="stem-hit" href="#tree-knowledge-0"/>
+        <g class="pulse" aria-hidden="true">
+          <use href="#tree-knowledge-0"/>
+          <use class="tip" href="#tree-knowledge-1"/>
+          <use class="tip" href="#tree-knowledge-2"/>
+          <use class="tip" href="#tree-knowledge-3"/>
+        </g>
+        <g class="labels">
+          <g transform="translate(853 176)">
+            <rect x="-62" y="-22" width="124" height="44" rx="22"/>
+            <text>Sources</text>
+          </g>
+          <g transform="translate(987 105)">
+            <rect x="-99" y="-22" width="198" height="44" rx="22"/>
+            <text>Historical Context</text>
+          </g>
+          <g transform="translate(1091 194)">
+            <rect x="-89" y="-22" width="178" height="44" rx="22"/>
+            <text>Competitor Intel</text>
+          </g>
+          <g class="limb" transform="translate(976 276)">
+            <rect x="-88" y="-22" width="176" height="44" rx="22"/>
+            <text>KNOWLEDGE</text>
+          </g>
+        </g>
+      </g>
+
+      <rect x="498" y="508" width="204" height="46" rx="23" fill="#f8f7f5"/>
+      <text class="root-text" x="600" y="531">BRAHMASTRA</text>
+    </svg>
+
+    <div class="tree-mobile">
+      <div class="tm-card" style="--c:#10B981"><b>Marketing</b><span>AI CMO</span><span>Market Research</span><span>Budget Planning</span></div>
+      <div class="tm-card" style="--c:#60A5FA"><b>Content</b><span>Hooks</span><span>Ideation</span><span>Creative</span></div>
+      <div class="tm-card" style="--c:#F59E0B"><b>Knowledge</b><span>Sources</span><span>Historical Context</span><span>Competitor Intel</span></div>
+      <div class="tm-root">BRAHMASTRA</div>
+    </div>
+  </div>
+  <a class="tree-link" href="#features">Check this out <span aria-hidden="true">↓</span></a>
+  <script>
+    (() => {
+      const tree = document.getElementById('treeSvg');
+      const branches = tree.querySelectorAll('.branch');
+      const crowns = tree.querySelectorAll('.canopy');
+      function highlight(branch) {
+        tree.toggleAttribute('data-focus', Boolean(branch));
+        branches.forEach((item, index) => {
+          item.classList.toggle('active', item === branch);
+          crowns[index].classList.toggle('active', item === branch);
+        });
+      }
+      branches.forEach((branch, index) => {
+        for (const part of [branch, crowns[index]]) {
+          part.addEventListener('mouseenter', () => highlight(branch));
+          part.addEventListener('mouseleave', () => highlight(tree.querySelector('.branch:focus-visible')));
+        }
+        branch.addEventListener('focus', () => highlight(branch));
+        branch.addEventListener('blur', () => highlight(tree.querySelector('.branch:hover')));
+      });
+    })();
+  </script>
+</section>
+<section class="block" id="features">
+  <h2>Features</h2>
+  <div class="casegrid">
+    <div class="preview">
+      <article class="paper" aria-live="polite"></article>
+      <p class="preview-caption" id="previewCaption"></p>
+    </div>
+    <div id="cases" aria-label="Choose a feature"></div>
+  </div>
+</section>
+<section class="block faq"><h2>Before you begin</h2><details><summary>Can I start without a website?</summary><p>Yes. Select Get started and enter your business goal in the brand brief.</p></details><details><summary>Can a plan include offline marketing?</summary><p>Digital ads and traditional placements share a campaign budget and calendar.</p></details><details><summary>Who reviews the content?</summary><p>A workspace reviewer approves the script before scheduling.</p></details><a href="about.html#faq">About & all FAQs ↗</a></section>
 <section class="about"><h2>Interested in the project?</h2><a href="enquiry.html">Get in touch ↗</a></section></main><footer class="mc-footer">
     <div class="scene-wrap">
-      <svg class="scene-svg" aria-hidden="true" viewBox="0 0 800 180" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges">
-        <!-- Distant Silhouette Hills (Background depth) -->
-        <path d="M0 180 L0 148 L120 148 L120 138 L240 138 L240 152 L420 152 L420 132 L580 132 L580 146 L700 146 L700 136 L800 136 L800 180 Z" fill="#211224" opacity="0.55"/>
+      <svg class="scene-svg" style="overflow:visible" aria-hidden="true" viewBox="0 0 800 180" preserveAspectRatio="xMidYMax meet" shape-rendering="crispEdges">
+        <!-- Distant Silhouette Hills (Extended wide so no vertical seams on 1280px+) -->
+        <path d="M-600 180 L-600 144 L-220 144 L-220 152 L0 152 L0 148 L120 148 L120 138 L240 138 L240 152 L420 152 L420 132 L580 132 L580 146 L700 146 L700 136 L980 136 L980 148 L1400 148 L1400 180 Z" fill="#211224" opacity="0.55"/>
 
         <!-- Ground Shadows -->
         <rect x="48" y="176" width="28" height="4" fill="#1A0E1C" opacity="0.5"/>
@@ -279,4 +987,4 @@ section.block{padding:clamp(54px,7vw,100px) 0 0}h2{font:450 clamp(36px,5.5vw,80p
     </div>
   </footer><script>const paths={"strategy": "M3 19l7-7 4 3 7-10 M15 5h6v6", "research": "M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0", "people": "M2 21v-2a5 5 0 0 1 10 0v2 M7 13a4 4 0 1 1 0-8 4 4 0 0 1 0 8 M15 7a4 4 0 0 1 0 8 M15 17q6 0 6 5", "pen": "M4 16L16 4l4 4L8 20l-5 1z M14 6l4 4", "chart": "M3 3v17h18 M7 16v-4 M12 16V7 M17 16v-7", "check": "M12 2l8 3v7q0 6-8 10-8-4-8-10V5z M8 12l3 3 5-6", "board": "M2 4h20v12H2z M8 16v5 M16 16v5", "news": "M3 4h17v16H3z M6 8h10 M6 12h4v4H6z M13 13h4 M13 16h4", "radio": "M4 8l14-6 M3 8h18v12H3z M6 12h7 M16 13a2 2 0 1 0 .1 0", "date": "M3 6h18v15H3z M3 10h18 M7 3v5 M17 3v5", "geo": "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z", "link": "M10 14l4-4 M8 16l-1 1a3.5 3.5 0 0 1-5-5l5-5q3-3 6 0 M16 8l1-1a3.5 3.5 0 0 1 5 5l-5 5q-3 3-6 0", "home": "M2 11l10-9 10 9 M5 10v12h14V10 M10 22v-7h4v7", "cup": "M3 6h13v9a6 6 0 0 1-12 0z M16 8h2a3 3 0 0 1 0 6h-2 M3 22h16", "shirt": "M8 3l-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4q-4 5-8 0", "code": "M8 6l-6 6 6 6 M16 6l6 6-6 6", "camera": "M2 7h5l2-3h6l2 3h5v13H2z M15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0", "reddit": "M4 13q-3-5 1-5l2 1q5-3 10 0l2-1q4 0 1 5c0 8-16 8-16 0z M12 8l2-5 4 1 M8 12h1 M15 12h1 M9 15q3 3 6 0"};
 function icon(key){return '<span class="mini-icon" aria-hidden="true">'+(paths[key]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>':'<img alt="" src="app-marks/'+key+'.webp">')+'</span>'}
-paths.target='M12 2a10 10 0 1 0 .01 0 M12 6a6 6 0 1 0 .01 0 M12 10a2 2 0 1 0 .01 0';paths.book='M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14';</script><script src="landing.js"></script></body></html>
+</script><script src="landing.js?v=4"></script></body></html>
